@@ -103,5 +103,14 @@ const r = H.analyse(S.txns, S.navs, S.asOf);
   ok('CSV reader and date formats');
 }
 
+// ---- 9. Incomplete history is flagged -------------------------------------
+{
+  const navs = { X: [['2020-01-01', 10], ['2021-01-01', 20]], Y: [['2020-01-01', 50], ['2021-01-01', 60]] };
+  const q = H.analyse([{ date: '2020-01-01', type: 'BUY', fund: 'X', amount: 500 }, { date: '2020-06-01', type: 'SWITCH', fund: 'X', amount: 5000, toFund: 'Y' }], navs, '2021-01-01');
+  assert.deepStrictEqual(q.warnings, [{ code: 'oversold', fund: 'X' }]);
+  assert.deepStrictEqual(r.warnings, []);
+  ok('more sold than bought raises an incomplete-history warning');
+}
+
 console.log(`\nAll ${n} checks passed.`);
 console.log(JSON.stringify({ holdIndex: +r.holdIndex.toFixed(1), bill: Math.round(r.bill), value: Math.round(r.totals.value), holdValue: Math.round(r.totals.holdValue), xirrPct: +(r.totals.xirr * 100).toFixed(2), rows: r.decisions.map(d => [d.date, d.label, Math.round(d.amount), d.leftAlone && Math.round(d.leftAlone), d.have && Math.round(d.have), d.diff && Math.round(d.diff)]) }, null, 1));
