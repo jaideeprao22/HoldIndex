@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HoldIndex — every mutual fund decision, priced against simply holding</title>
+<meta name="description" content="HoldIndex: India's first open-source index that prices every mutual fund investor decision against simply holding. MIT License.">
+<meta property="og:title" content="HoldIndex">
+<meta property="og:description" content="India's first open-source index that prices every mutual fund investor decision against simply holding. MIT License.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Telugu:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--ink:#12201a;--mute:#5d6b64;--line:#e2e6df;--green:#0b7a4b;--green2:#e6f4ec;--red:#b3261e;--red2:#fbeceb;--amber:#8a5a00;--amber2:#fdf3dc;--navy:#10243a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter Tight',-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.5}
+body[lang="te"]{font-family:'Noto Sans Telugu','Inter Tight',-apple-system,Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+header{background:var(--navy);color:#fff;padding:14px 0}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:800;font-size:22px;letter-spacing:-.02em}
+.brand span{color:#5fe0a0}
+.pill{display:inline-block;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;margin-left:8px;vertical-align:middle}
+#langBtn{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;min-height:44px}
+.hero{padding:28px 0 8px}
+.hero h1{font-size:clamp(26px,5vw,40px);line-height:1.12;letter-spacing:-.025em;margin:0 0 10px;font-weight:800}
+.hero p{color:var(--mute);margin:0;max-width:720px;font-size:17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}
+.card h2{font-size:19px;margin:0 0 12px;letter-spacing:-.01em}
+.btn{display:inline-block;background:var(--green);color:#fff;border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.howto{background:#eef5fb;border:1px solid #c5dcf0;border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:14px}
+.howto h3{margin:0 0 6px;font-size:15px;color:#0b4a7a}
+.howto .m{margin-top:8px}
+.tag{display:inline-block;background:#0b4a7a;color:#fff;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;margin-right:6px}
+pre{background:#0f1a14;color:#d7f5e3;border-radius:10px;padding:12px;overflow:auto;font:500 13px/1.5 'JetBrains Mono',monospace;margin:10px 0}
+.score{display:grid;grid-template-columns:minmax(200px,280px) 1fr;gap:18px;align-items:center}
+@media(max-width:640px){.score{grid-template-columns:1fr}}
+.dial{text-align:center;border-radius:14px;padding:18px 10px;background:var(--green2)}
+.dial.bad{background:var(--red2)} .dial.mid{background:var(--amber2)}
+.dial .num{font:700 64px/1 'JetBrains Mono',monospace;letter-spacing:-.04em}
+.dial .of{font-size:14px;color:var(--mute);font-weight:600}
+.dial .cap{font-weight:700;margin-top:6px}
+.bar{height:10px;background:#fff;border-radius:99px;overflow:hidden;margin-top:12px;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--green)}
+.dial.bad .bar i{background:var(--red)} .dial.mid .bar i{background:var(--amber)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font:700 18px/1.3 'JetBrains Mono',monospace}
+.kpi small{color:var(--mute);font-size:12.5px}
+.neg{color:var(--red)} .pos{color:var(--green)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:640px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+td.n,th.n{text-align:right;font-family:'JetBrains Mono',monospace;white-space:nowrap}
+.lab{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12.5px;font-weight:700;background:#eef1ec}
+.lab.fall{background:var(--red2);color:var(--red)} .lab.info{background:var(--amber2);color:var(--amber)}
+.sub{color:var(--mute);font-size:12.5px}
+.note{color:var(--mute);font-size:14px}
+.err{background:var(--red2);color:var(--red);border-radius:10px;padding:10px 12px;margin-top:12px;font-weight:600}
+.flag{background:var(--amber2);color:var(--amber);border-radius:10px;padding:10px 12px;margin-top:12px;font-weight:600}
+#loading{display:none;margin-top:12px;font-weight:600;color:var(--mute)}
+#loading span{animation:b 1.2s infinite} #loading span:nth-child(2){animation-delay:.2s} #loading span:nth-child(3){animation-delay:.4s}
+@keyframes b{0%,80%,100%{opacity:.2}40%{opacity:1}}
+footer{color:var(--mute);font-size:13.5px;padding:22px 0 40px}
+footer a{color:var(--green)}
+ul.rules{margin:0;padding-left:20px} ul.rules li{margin-bottom:6px}
+input[type=file]{font:inherit;max-width:100%}
+</style>
+</head>
+<body lang="en">
+<header><div class="wrap">
+  <div><span class="brand">Hold<span>Index</span></span><span class="pill">MIT License</span></div>
+  <button id="langBtn" aria-label="Change language">తెలుగు</button>
+</div></header>
+
+<div class="wrap">
+  <section class="hero">
+    <h1 data-en="Every mutual fund decision you made, priced against simply holding." data-te="మీరు తీసుకున్న ప్రతి మ్యూచువల్ ఫండ్ నిర్ణయానికి, ఏమీ చేయకుండా ఉంచితే వచ్చే విలువతో పోల్చిన ధర.">Every mutual fund decision you made, priced against simply holding.</h1>
+    <p data-en="India's first open-source index that prices every sale, switch and stopped SIP in your history against leaving the money alone. Your file is read in this browser and stays on your device." data-te="మీ చరిత్రలోని ప్రతి అమ్మకం, స్విచ్, ఆపిన SIP ని డబ్బును అలాగే వదిలేస్తే వచ్చే విలువతో పోల్చి ధర కట్టే భారతదేశపు మొదటి ఓపెన్-సోర్స్ ఇండెక్స్. మీ ఫైల్ ఈ బ్రౌజర్‌లోనే చదవబడుతుంది, మీ పరికరంలోనే ఉంటుంది.">India's first open-source index that prices every sale, switch and stopped SIP in your history against leaving the money alone. Your file is read in this browser and stays on your device.</p>
+  </section>
+
+  <section class="card">
+    <h2 data-en="Run it" data-te="ప్రారంభించండి">Run it</h2>
+    <div class="howto">
+      <h3 data-en="How to use HoldIndex" data-te="HoldIndex ఎలా వాడాలి">How to use HoldIndex</h3>
+      <span data-en="Start with the sample to see a full report. For your own history, make a CSV file with one row per transaction and upload it below. Prices are fetched for each fund's AMFI scheme code." data-te="పూర్తి రిపోర్ట్ చూడటానికి ముందు నమూనాతో ప్రారంభించండి. మీ సొంత చరిత్ర కోసం, ప్రతి లావాదేవీకి ఒక వరుస ఉన్న CSV ఫైల్ తయారు చేసి కింద అప్‌లోడ్ చేయండి. ప్రతి ఫండ్ యొక్క AMFI స్కీమ్ కోడ్‌తో ధరలు తీసుకోబడతాయి.">Start with the sample to see a full report. For your own history, make a CSV file with one row per transaction and upload it below. Prices are fetched for each fund's AMFI scheme code.</span>
+      <div class="m"><span class="tag">TIP</span><span data-en="In the fund column use the AMFI scheme code (a number such as 120503), exactly as printed on your account statement. A fund name in that column will stop the price lookup." data-te="ఫండ్ కాలమ్‌లో AMFI స్కీమ్ కోడ్ (120503 వంటి సంఖ్య) మీ స్టేట్‌మెంట్‌లో ఉన్నట్లే రాయండి. ఆ కాలమ్‌లో ఫండ్ పేరు రాస్తే ధరలు దొరకవు.">In the fund column use the AMFI scheme code (a number such as 120503), exactly as printed on your account statement. A fund name in that column will stop the price lookup.</span></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="sampleBtn" data-en="See the sample report" data-te="నమూనా రిపోర్ట్ చూడండి">See the sample report</button>
+      <button class="btn alt" id="tplBtn" data-en="Download CSV template" data-te="CSV టెంప్లేట్ డౌన్‌లోడ్">Download CSV template</button>
+    </div>
+    <div style="margin-top:14px">
+      <label for="file" style="font-weight:700;display:block;margin-bottom:6px" data-en="Upload your transaction CSV" data-te="మీ లావాదేవీల CSV అప్‌లోడ్ చేయండి">Upload your transaction CSV</label>
+      <input type="file" id="file" accept=".csv,text/csv">
+    </div>
+<pre>date,type,fund,amount,to_fund
+05-02-2019,SIP,120503,10000,
+25-03-2020,SWITCH,120503,80000,119551
+20-06-2022,SELL,120503,150000,
+10-08-2023,BUY,120503,50000,</pre>
+    <div class="note" data-en="Types: SIP, BUY, SELL, SWITCH. Dates: DD-MM-YYYY or YYYY-MM-DD." data-te="రకాలు: SIP, BUY, SELL, SWITCH. తేదీలు: DD-MM-YYYY లేదా YYYY-MM-DD.">Types: SIP, BUY, SELL, SWITCH. Dates: DD-MM-YYYY or YYYY-MM-DD.</div>
+    <div id="loading"><b data-en="Loading" data-te="లోడ్ అవుతోంది">Loading</b><span>.</span><span>.</span><span>.</span></div>
+    <div id="err" class="err" style="display:none"></div>
+  </section>
+
+  <div id="report" style="display:none">
+    <section class="card">
+      <h2 id="repTitle"></h2>
+      <div class="score">
+        <div class="dial" id="dial">
+          <div class="of" data-en="Hold Index" data-te="హోల్డ్ ఇండెక్స్">Hold Index</div>
+          <div class="num" id="hi">–</div>
+          <div class="of" data-en="100 = same as simply holding" data-te="100 = ఏమీ చేయకుండా ఉంచినట్లే">100 = same as simply holding</div>
+          <div class="bar"><i id="hibar" style="width:0"></i></div>
+          <div class="cap" id="hicap"></div>
+        </div>
+        <div>
+          <div class="kpis" id="kpis"></div>
+          <div id="freq" class="flag" style="display:none"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 data-en="The ledger: one row per decision" data-te="లెడ్జర్: ప్రతి నిర్ణయానికి ఒక వరుస">The ledger: one row per decision</h2>
+      <div class="tw"><table><thead><tr>
+        <th data-en="Date" data-te="తేదీ">Date</th>
+        <th data-en="Decision" data-te="నిర్ణయం">Decision</th>
+        <th class="n" data-en="Amount" data-te="మొత్తం">Amount</th>
+        <th class="n" data-en="If left alone" data-te="అలాగే వదిలేస్తే">If left alone</th>
+        <th class="n" data-en="What you have" data-te="మీ దగ్గర ఉన్నది">What you have</th>
+        <th class="n" data-en="Difference" data-te="తేడా">Difference</th>
+      </tr></thead><tbody id="ledger"></tbody></table></div>
+      <div class="row" style="margin-top:12px"><button class="btn alt" id="csvBtn" data-en="Download ledger (CSV)" data-te="లెడ్జర్ డౌన్‌లోడ్ (CSV)">Download ledger (CSV)</button></div>
+    </section>
+
+    <section class="card">
+      <h2 data-en="Habit summary" data-te="అలవాట్ల సారాంశం">Habit summary</h2>
+      <div class="tw"><table style="min-width:420px"><thead><tr>
+        <th data-en="Habit" data-te="అలవాటు">Habit</th><th class="n" data-en="Times" data-te="సార్లు">Times</th><th class="n" data-en="Total difference" data-te="మొత్తం తేడా">Total difference</th>
+      </tr></thead><tbody id="habits"></tbody></table></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2 data-en="How each decision is priced" data-te="ప్రతి నిర్ణయానికి ధర ఎలా కడతారు">How each decision is priced</h2>
+    <ul class="rules">
+      <li data-en="Switch: the units you sold, valued today in the old fund, against the units you bought, valued today in the new fund." data-te="స్విచ్: మీరు అమ్మిన యూనిట్లను పాత ఫండ్‌లో నేటి విలువతో, కొన్న యూనిట్లను కొత్త ఫండ్‌లో నేటి విలువతో పోలుస్తారు.">Switch: the units you sold, valued today in the old fund, against the units you bought, valued today in the new fund.</li>
+      <li data-en="Sale followed by a lump-sum purchase within 365 days: the units sold, valued today, against the units bought back, valued today." data-te="అమ్మిన 365 రోజుల్లోపు తిరిగి ఒకేసారి కొనుగోలు: అమ్మిన యూనిట్ల నేటి విలువను, తిరిగి కొన్న యూనిట్ల నేటి విలువతో పోలుస్తారు.">Sale followed by a lump-sum purchase within 365 days: the units sold, valued today, against the units bought back, valued today.</li>
+      <li data-en="Stopped SIP (a gap of more than 75 days): the missed instalments, bought on their due dates and valued today, against the cash kept." data-te="ఆపిన SIP (75 రోజులకు మించి విరామం): తప్పిన వాయిదాలను వాటి తేదీల్లో కొని నేటి విలువ కట్టి, మీ దగ్గర ఉంచుకున్న నగదుతో పోలుస్తారు.">Stopped SIP (a gap of more than 75 days): the missed instalments, bought on their due dates and valued today, against the cash kept.</li>
+      <li data-en="Sale with no purchase after it: shown as money taken out and left out of the bill, because the software cannot know whether you needed the money." data-te="తర్వాత కొనుగోలు లేని అమ్మకం: తీసుకున్న డబ్బుగా చూపిస్తారు, బిల్లులో కలపరు; ఆ డబ్బు మీకు అవసరమా కాదా అన్నది సాఫ్ట్‌వేర్‌కు తెలియదు.">Sale with no purchase after it: shown as money taken out and left out of the bill, because the software cannot know whether you needed the money.</li>
+      <li data-en="Lump sum after the fund rose 25% or more in a year: flagged only, with no price." data-te="ఫండ్ ఒక సంవత్సరంలో 25% లేదా అంతకంటే ఎక్కువ పెరిగిన తర్వాత ఒకేసారి పెట్టుబడి: గుర్తు మాత్రమే, ధర లేదు.">Lump sum after the fund rose 25% or more in a year: flagged only, with no price.</li>
+      <li data-en="Hold Index = 100 × (what you have from the priced decisions) ÷ (what leaving them alone would have given). The behaviour bill is the same gap in rupees." data-te="హోల్డ్ ఇండెక్స్ = 100 × (ధర కట్టిన నిర్ణయాల వల్ల మీ దగ్గర ఉన్నది) ÷ (అలాగే వదిలేస్తే వచ్చేది). ప్రవర్తన బిల్లు అంటే అదే తేడా రూపాయల్లో.">Hold Index = 100 × (what you have from the priced decisions) ÷ (what leaving them alone would have given). The behaviour bill is the same gap in rupees.</li>
+    </ul>
+    <p class="note" style="margin-bottom:0" data-en="HoldIndex describes the past only. It gives no recommendation to buy, sell, switch or hold, and it is not investment advice. A decision that cost money in hindsight may still have been right for your needs at the time." data-te="HoldIndex గతాన్ని మాత్రమే వివరిస్తుంది. కొనమని, అమ్మమని, స్విచ్ చేయమని లేదా ఉంచమని ఎలాంటి సిఫార్సు ఇవ్వదు; ఇది పెట్టుబడి సలహా కాదు. వెనక్కి చూస్తే నష్టంగా కనిపించే నిర్ణయం ఆ సమయంలో మీ అవసరాలకు సరైనదే కావచ్చు.">HoldIndex describes the past only. It gives no recommendation to buy, sell, switch or hold, and it is not investment advice. A decision that cost money in hindsight may still have been right for your needs at the time.</p>
+  </section>
+
+  <footer>
+    © 2026 Dr. Jaideep Rao M. · <span data-en="Released under the MIT License" data-te="MIT లైసెన్స్ కింద విడుదల">Released under the MIT License</span> · <span data-en="First released 6 December 2026" data-te="మొదటి విడుదల 6 డిసెంబర్ 2026">First released 6 December 2026</span> · <a href="https://github.com/jaideeprao22/HoldIndex">GitHub</a>
+  </footer>
+</div>
+
+<script src="engine.js"></script>
+<script src="sample.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var T={
+ en:{labels:{switch:'Switched funds',switch_fall:'Sold after a fall',roundtrip:'Sold and came back',roundtrip_fall:'Sold after a fall',withdrawal:'Money taken out',sip_stop:'Stopped SIP',sip_stop_fall:'Stopped SIP after a fall',strong_run:'Bought after a strong run'},
+  sw:'Switch to',back:'Bought back on',inst:'instalments missed',notResumed:'SIP did not restart; first 12 months priced',outBill:'left out of the bill',flagOnly:'flag only: fund was up',overYear:'over the year before',
+  kBill:'Behaviour bill',kValue:'Fund value today',kHold:'Value had every priced decision been left alone',kPaid:'Money paid in',kOut:'Money taken out',kX:'Your own yearly return',kExtra:'more would have gone in through the SIP',
+  capGood:'Your decisions matched or beat holding.',capMid:'Your decisions cost part of what holding would have given.',capBad:'Your decisions kept under half of what holding would have given.',capNone:'No priced decisions found. You simply held.',
+  freq:'Frequent switching: {n} switches and round trips a year.',sampleTitle:'Sample report (invented prices and investor), valued on ',yourTitle:'Your report, valued on ',
+  noNav:'Price history could not be loaded for scheme code ',netErr:'. Check the code and your internet connection.',none:'No decisions to list.'},
+ te:{labels:{switch:'ఫండ్ మార్చారు',switch_fall:'పతనం తర్వాత అమ్మారు',roundtrip:'అమ్మి తిరిగి కొన్నారు',roundtrip_fall:'పతనం తర్వాత అమ్మారు',withdrawal:'డబ్బు తీసుకున్నారు',sip_stop:'SIP ఆపారు',sip_stop_fall:'పతనం తర్వాత SIP ఆపారు',strong_run:'బాగా పెరిగిన తర్వాత కొన్నారు'},
+  sw:'దీనికి స్విచ్:',back:'తిరిగి కొన్న తేదీ',inst:'వాయిదాలు తప్పాయి',notResumed:'SIP తిరిగి మొదలు కాలేదు; మొదటి 12 నెలలకు ధర కట్టారు',outBill:'బిల్లులో కలపలేదు',flagOnly:'గుర్తు మాత్రమే: ఫండ్ పెరుగుదల',overYear:'అంతకు ముందు సంవత్సరంలో',
+  kBill:'ప్రవర్తన బిల్లు',kValue:'నేటి ఫండ్ విలువ',kHold:'ధర కట్టిన ప్రతి నిర్ణయాన్ని అలాగే వదిలేస్తే విలువ',kPaid:'పెట్టిన డబ్బు',kOut:'తీసుకున్న డబ్బు',kX:'మీ సొంత వార్షిక రాబడి',kExtra:'SIP ద్వారా అదనంగా పెట్టి ఉండేవారు',
+  capGood:'మీ నిర్ణయాలు హోల్డింగ్‌తో సమానం లేదా మెరుగు.',capMid:'హోల్డింగ్ ఇచ్చే దానిలో కొంత భాగం మీ నిర్ణయాల వల్ల తగ్గింది.',capBad:'హోల్డింగ్ ఇచ్చే దానిలో సగం కంటే తక్కువ మీ నిర్ణయాల వల్ల మిగిలింది.',capNone:'ధర కట్టే నిర్ణయాలు లేవు. మీరు అలాగే ఉంచారు.',
+  freq:'తరచూ మార్పులు: సంవత్సరానికి {n} స్విచ్‌లు మరియు అమ్మి-కొనడాలు.',sampleTitle:'నమూనా రిపోర్ట్ (కల్పిత ధరలు, కల్పిత పెట్టుబడిదారు), విలువ కట్టిన తేదీ ',yourTitle:'మీ రిపోర్ట్, విలువ కట్టిన తేదీ ',
+  noNav:'ఈ స్కీమ్ కోడ్‌కు ధరల చరిత్ర లోడ్ కాలేదు: ',netErr:'. కోడ్ మరియు ఇంటర్నెట్ సరిచూడండి.',none:'చూపడానికి నిర్ణయాలు లేవు.'}
+};
+var L=function(){return document.body.getAttribute('lang')||'en';};
+var last=null; // {result, names, isSample}
+
+function setLang(l){
+  document.body.setAttribute('lang',l);document.documentElement.setAttribute('lang',l);
+  document.querySelectorAll('[data-en]').forEach(function(el){var t=el.getAttribute('data-'+l);if(t!==null)el.textContent=t;});
+  try{localStorage.setItem('lang',l);}catch(e){}
+  $('langBtn').textContent=(l==='en')?'తెలుగు':'English';
+  if(last)render();
+}
+$('langBtn').onclick=function(){setLang(L()==='en'?'te':'en');};
+
+function inr(v){if(v==null)return '';var s=Math.round(Math.abs(v)).toLocaleString('en-IN');return (v<0?'−':'')+'₹'+s;}
+function sgn(v){if(v==null)return '';return (v>0?'+':v<0?'−':'')+'₹'+Math.round(Math.abs(v)).toLocaleString('en-IN');}
+function dmy(isoS){var p=isoS.split('-');var m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1]-1];return (+p[2])+' '+m+' '+p[0];}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function nm(f){return esc((last.names&&last.names[f])||f);}
+
+function render(){
+  var r=last.result,t=T[L()];
+  $('report').style.display='block';
+  $('repTitle').textContent=(last.isSample?t.sampleTitle:t.yourTitle)+dmy(r.asOf);
+  var hi=r.holdIndex,n=r.totals.pricedDecisions,dial=$('dial');
+  $('hi').textContent=hi.toFixed(0);
+  $('hibar').style.width=Math.max(0,Math.min(100,hi))+'%';
+  dial.className='dial'+(n===0||hi>=99.5?'':hi>=50?' mid':' bad');
+  $('hicap').textContent=n===0?t.capNone:hi>=99.5?t.capGood:hi>=50?t.capMid:t.capBad;
+  var x=r.totals.xirr;
+  var k=[[t.kBill,sgn(r.bill),r.bill<0?'neg':r.bill>0?'pos':''],[t.kValue,inr(r.totals.value),''],
+    [t.kHold,inr(r.totals.holdValue),'',r.totals.extraPaidIn>0?inr(r.totals.extraPaidIn)+' '+t.kExtra:''],
+    [t.kPaid,inr(r.totals.paidIn),''],[t.kOut,inr(r.totals.takenOut),''],[t.kX,x==null?'–':(x*100).toFixed(2)+'%','']];
+  $('kpis').innerHTML=k.map(function(a){return '<div class="kpi"><small>'+esc(a[0])+'</small><b class="'+a[2]+'">'+a[1]+'</b>'+(a[3]?'<small>'+esc(a[3])+'</small>':'')+'</div>';}).join('');
+  var f=$('freq');
+  if(r.totals.frequentSwitching){f.style.display='block';f.textContent=t.freq.replace('{n}',r.totals.movesPerYear.toFixed(1));}else f.style.display='none';
+  $('ledger').innerHTML=r.decisions.length?r.decisions.map(function(d){
+    var cls=/fall/.test(d.label)?'lab fall':(d.priced?'lab':'lab info'),sub=nm(d.fund);
+    if(d.kind==='switch')sub+='<br>'+esc(t.sw)+' '+nm(d.toFund);
+    if(d.kind==='roundtrip')sub+='<br>'+esc(t.back)+' '+dmy(d.backOnDate);
+    if(d.kind==='sip_stop')sub+='<br>'+d.instalments+' '+esc(t.inst)+(d.resumed?'':'<br>'+esc(t.notResumed));
+    var diff=d.priced?'<span class="'+(d.diff<0?'neg':'pos')+'">'+sgn(d.diff)+'</span>':
+      (d.kind==='withdrawal'?'<span class="sub">'+esc(t.outBill)+'</span>':'<span class="sub">'+esc(t.flagOnly)+' '+d.runPct.toFixed(1)+'% '+esc(t.overYear)+'</span>');
+    return '<tr><td>'+dmy(d.date)+'</td><td><span class="'+cls+'">'+esc(t.labels[d.label])+'</span><div class="sub">'+sub+'</div></td><td class="n">'+inr(d.amount)+'</td><td class="n">'+inr(d.leftAlone)+'</td><td class="n">'+inr(d.have)+'</td><td class="n" style="white-space:normal">'+diff+'</td></tr>';
+  }).join(''):'<tr><td colspan="6">'+esc(t.none)+'</td></tr>';
+  $('habits').innerHTML=r.habits.length?r.habits.map(function(h){return '<tr><td>'+esc(t.labels[h.label])+'</td><td class="n">'+h.count+'</td><td class="n '+(h.diff<0?'neg':'pos')+'">'+sgn(h.diff)+'</td></tr>';}).join(''):'<tr><td colspan="3">'+esc(t.none)+'</td></tr>';
+}
+
+function show(result,names,isSample){last={result:result,names:names,isSample:isSample};render();$('report').scrollIntoView({behavior:'smooth'});}
+function fail(msg){var e=$('err');e.textContent=msg;e.style.display='block';}
+function busy(on){$('loading').style.display=on?'block':'none';$('sampleBtn').disabled=on;if(on)$('err').style.display='none';}
+
+$('sampleBtn').onclick=function(){
+  $('err').style.display='none';
+  try{var S=HoldIndexSample;show(HoldIndex.analyse(S.txns,S.navs,S.asOf),null,true);}catch(e){fail(e.message);}
+};
+
+function download(name,text){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove();}
+$('tplBtn').onclick=function(){download('holdindex-template.csv','date,type,fund,amount,to_fund\n05-02-2019,SIP,120503,10000,\n25-03-2020,SWITCH,120503,80000,119551\n20-06-2022,SELL,120503,150000,\n10-08-2023,BUY,120503,50000,\n');};
+$('csvBtn').onclick=function(){
+  if(!last)return;var t=T.en,q=function(s){return '"'+String(s==null?'':s).replace(/"/g,'""')+'"';};
+  var rows=[['date','decision','fund','to_fund','amount','if_left_alone','what_you_have','difference','in_bill']];
+  last.result.decisions.forEach(function(d){rows.push([d.date,t.labels[d.label],(last.names&&last.names[d.fund])||d.fund,d.toFund?((last.names&&last.names[d.toFund])||d.toFund):'',Math.round(d.amount),d.leftAlone==null?'':Math.round(d.leftAlone),d.have==null?'':Math.round(d.have),d.diff==null?'':Math.round(d.diff),d.priced?'yes':'no']);});
+  download('holdindex-ledger.csv',rows.map(function(r){return r.map(q).join(',');}).join('\n')+'\n');
+};
+
+// Real funds: daily NAV history per AMFI scheme code, from the free mfapi.in service (it republishes AMFI NAVs)
+function fetchNav(code){
+  return fetch('https://api.mfapi.in/mf/'+encodeURIComponent(code)).then(function(r){if(!r.ok)throw new Error('http');return r.json();}).then(function(j){
+    if(!j||!j.data||!j.data.length)throw new Error('empty');
+    return {name:(j.meta&&j.meta.scheme_name)||code,series:j.data.map(function(x){return [x.date,parseFloat(x.nav)];})};
+  }).catch(function(){throw new Error(T[L()].noNav+code+T[L()].netErr);});
+}
+$('file').onchange=function(ev){
+  var f=ev.target.files[0];if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var rows;
+    try{rows=HoldIndex.parseCSV(rd.result);}catch(e){fail(e.message);return;}
+    var codes={};rows.forEach(function(r){if(r.fund)codes[r.fund.trim()]=1;if(r.toFund&&r.toFund.trim())codes[r.toFund.trim()]=1;});
+    busy(true);
+    Promise.all(Object.keys(codes).map(function(c){return fetchNav(c).then(function(x){return [c,x];});})).then(function(all){
+      var navs={},names={},latest=0;
+      all.forEach(function(p){navs[p[0]]=p[1].series;names[p[0]]=p[1].name;
+        p[1].series.forEach(function(s){var t=HoldIndex.parseDate(s[0]);if(t>latest)latest=t;});});
+      show(HoldIndex.analyse(rows,navs,latest),names,false);
+    }).catch(function(e){fail(e.message);}).then(function(){busy(false);ev.target.value='';});
+  };
+  rd.readAsText(f);
+};
+
+setLang((function(){try{return localStorage.getItem('lang')||'en';}catch(e){return 'en';}})());
+})();
+</script>
+</body>
+</html>
