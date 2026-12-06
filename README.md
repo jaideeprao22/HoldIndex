@@ -39,12 +39,12 @@ For a real history, upload a CSV with one row per transaction. The `fund` column
 ```
 date,type,fund,amount,to_fund
 05-02-2019,SIP,120503,10000,
-25-03-2020,SWITCH,120503,80000,119551
+25-03-2020,SWITCH,120503,80000,122639
 20-06-2022,SELL,120503,150000,
 10-08-2023,BUY,120503,50000,
 ```
 
-The file is read inside the browser and stays on the device. Only the scheme codes are sent out, to fetch each fund's daily NAV history from the free [mfapi.in](https://www.mfapi.in) service.
+The file is read inside the browser and stays on the device. Only the scheme codes are sent out, to fetch each fund's daily NAV history from the free [mfapi.in](https://www.mfapi.in) service. The site has a search box to find a fund's scheme code by name.
 
 ## Use the engine in your own code
 
@@ -72,6 +72,8 @@ Eight checks, including: one switch against hand arithmetic; flat prices giving 
 - A decision that cost money in hindsight may still have been right for the investor's needs at the time. Money taken out is left out of the bill for that reason.
 - Each decision is priced as if its result was then held to the valuation date.
 - Exit loads, stamp duty and tax are left out.
+- Growth plans are priced correctly. Payout (IDCW / dividend) plans are under-valued, because their NAV drops at each payout; the site shows a warning for them.
+- If the file shows more units sold than bought, the history is incomplete and the site says so.
 - Version 0.1.0 reads a CSV. Reading the CAMS / KFintech account statement directly is the next step.
 
 ## Licence
