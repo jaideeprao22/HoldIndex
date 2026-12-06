@@ -166,5 +166,47 @@ const r = H.analyse(S.txns, S.navs, S.asOf);
   ok('changing the rules changes the labels');
 }
 
+// ---- 14. Tax and exit load: hand arithmetic --------------------------------
+{
+  const navs = { X: [['2025-01-01', 10], ['2025-06-01', 15], ['2026-06-01', 15]] };
+  const q = H.analyse([{ date: '2025-01-01', type: 'BUY', fund: 'X', amount: 1000 }, { date: '2025-06-01', type: 'SELL', fund: 'X', amount: 1500 }], navs, '2026-06-01');
+  near(q.totals.taxPaid, 0.20 * 500, 1e-9, 'short-term tax');      // gain 500 within a year, 20%
+  near(q.totals.loadPaid, 0.01 * 1500, 1e-9, 'exit load');         // 1% of 1,500
+  near(q.decisions[0].tax, 100, 1e-9, 'tax on the ledger row');
+  // long-term: Rs 2,00,000 gain after two years -> Rs 75,000 above the exemption at 12.5%
+  const n2 = { Y: [['2023-01-01', 10], ['2025-08-01', 30], ['2026-01-01', 30]] };
+  const w = H.analyse([{ date: '2023-01-01', type: 'BUY', fund: 'Y', amount: 100000 }, { date: '2025-08-01', type: 'SELL', fund: 'Y', amount: 300000 }], n2, '2026-01-01');
+  near(w.totals.taxPaid, 0.125 * 75000, 1e-6, 'long-term tax');
+  near(w.totals.loadPaid, 0, 1e-9, 'no exit load after a year');
+  // before 23 July 2024: 15% short-term
+  const n3 = { Z: [['2022-01-01', 10], ['2022-06-01', 15], ['2023-01-01', 15]] };
+  const z = H.analyse([{ date: '2022-01-01', type: 'BUY', fund: 'Z', amount: 1000 }, { date: '2022-06-01', type: 'SELL', fund: 'Z', amount: 1500 }], n3, '2023-01-01');
+  near(z.totals.taxPaid, 0.15 * 500, 1e-9, 'old short-term rate');
+  ok('tax and exit load match hand arithmetic, old and new rates');
+}
+
+// ---- 15. Holding odds on a steady 10%-a-year price ---------------------------
+{
+  const s = []; for (let y = 2010; y <= 2026; y++) for (let m = 0; m < 12; m++) s.push([Date.UTC(y, m, 1), 100 * Math.pow(1.1, (y - 2010) + m / 12)]);
+  const o = H.holdingOdds(s, [1, 5, 30]);
+  near(o[0].median, 0.10, 2e-3, '1-year median'); near(o[1].worst, 0.10, 2e-3, '5-year worst'); near(o[1].best, 0.10, 2e-3, '5-year best');
+  assert.strictEqual(o[0].lossShare, 0); assert.strictEqual(o[2].n, 0);
+  const f = H.holdingOdds([['2020-01-01', 100], ['2021-01-01', 50], ['2022-01-01', 100]], [1]);
+  assert.ok(f[0].lossShare > 0 && f[0].worst < 0);
+  ok('holding odds: steady growth never loses; a halving does');
+}
+
+// ---- 16. Crash test: switching to another fund -----------------------------
+{
+  const s = [['2020-01-01', 100], ['2020-02-01', 84], ['2020-03-01', 70], ['2021-02-01', 100], ['2022-02-01', 200]];
+  const b = [['2020-01-01', 10], ['2020-02-01', 10], ['2022-02-01', 11]];
+  const c = H.crashTest(s, { fallPct: 15, switchSeries: b });
+  near(c.episodes[0].switched.have, 100000 / 10 * 11, 1e-6, 'switched value');
+  near(c.episodes[0].switched.left, 100000 / 84 * 200, 1e-6, 'hold value');
+  assert.strictEqual(c.summary.switched.lost, 1);
+  assert.strictEqual(H.crashTest(s, { fallPct: 15 }).episodes[0].switched, null);
+  ok('crash test prices a switch to another fund');
+}
+
 console.log(`\nAll ${n} checks passed.`);
 console.log(JSON.stringify({ holdIndex: +r.holdIndex.toFixed(1), bill: Math.round(r.bill), value: Math.round(r.totals.value), holdValue: Math.round(r.totals.holdValue), xirrPct: +(r.totals.xirr * 100).toFixed(2), rows: r.decisions.map(d => [d.date, d.label, Math.round(d.amount), d.leftAlone && Math.round(d.leftAlone), d.have && Math.round(d.have), d.diff && Math.round(d.diff)]) }, null, 1));

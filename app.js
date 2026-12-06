@@ -14,7 +14,7 @@ var T = {
   noRows: 'Add at least one transaction first.', badRow: 'Row {n} is incomplete: it needs a date, a fund and an amount.', pickFund: 'Enter a fund scheme code first, or use the search.',
   showPath: 'Show its path', hidePath: 'Hide path', p3: 'After 3 months', p1: 'After 1 year', p3y: 'After 3 years', pNow: 'Today', pAhead: 'Months it was ahead', pWorst: 'Lowest point', pBest: 'Highest point', tooSoon: 'too soon',
   actual: 'Actual', hold: 'Left alone', gap: 'Gap',
-  cTitle: 'Crash test: ', cSample: 'Sample Equity Fund (invented prices)', cFrom: 'Price record from {a} to {b}', cFalls: 'Falls of {p}% or more', cSell: 'Sold and came back after {m} months: Hold Index', cLost: 'cost money in {a} of {b} falls', cSip: 'SIP stopped for 12 months: Hold Index', cNone: 'This fund has had no fall of {p}% or more in its record. Try a smaller percentage.', notYet: 'still below its old peak', days: 'days', deeper: 'fell a further {p}% after that day', ahead: 'came out ahead', idx: 'index' }
+  cTitle: 'Crash test: ', cSample: 'Sample Equity Fund (invented prices)', cFrom: 'Price record from {a} to {b}', cFalls: 'Falls of {p}% or more', cSell: 'Sold and came back after {m} months: Hold Index', cLost: 'cost money in {a} of {b} falls', cSip: 'SIP stopped for 12 months: Hold Index', cNone: 'This fund has had no fall of {p}% or more in its record. Try a smaller percentage.', notYet: 'still below its old peak', days: 'days', deeper: 'fell a further {p}% after that day', ahead: 'came out ahead', idx: 'index', kFr: 'Tax and exit load paid on your moves (estimate)', fr: 'tax and exit load paid that day (estimate)', frSplit: 'tax {a} · exit load {b}', cSw: 'Switched and stayed: Hold Index', yrs: '{n} years', yr: '1 year', noRec: 'record too short', cardSub: 'of what simply holding would have given', cardBill: 'Behaviour bill', cardCrash: 'Reacting to {n} falls of {p}% or more', cardSell: 'Sold, back in {m} months', cardSip: 'SIP stopped 12 months', cardTag: "India's first open-source index that prices every mutual fund decision against simply holding", tooMany: 'Compare at most 3 other funds.' }
 };
 var L = function () { return 'en'; };
 var last = null, lastCrash = null, navCache = {}, focusBox = null, open = {};
@@ -166,7 +166,7 @@ function fetchNav(code) {
 }
 function fail(id, msg) { var e = $(id); e.textContent = msg; e.style.display = 'block'; }
 function busy(id, on) { $(id).style.display = on ? 'block' : 'none'; }
-function rules() { return { fallPct: +$('rFall').value || 10, buybackDays: +$('rBack').value || 365, sipGapDays: +$('rGap').value || 75, strongRunPct: +$('rRun').value || 25 }; }
+function rules() { return { fallPct: +$('rFall').value || 10, buybackDays: +$('rBack').value || 365, sipGapDays: +$('rGap').value || 75, strongRunPct: +$('rRun').value || 25, exitLoadPct: $('rLoad').value === '' ? 1 : +$('rLoad').value }; }
 
 // ---------- my decisions: run ----------
 $('sampleBtn').onclick = function () {
@@ -220,7 +220,8 @@ function render() {
   var x = r.totals.xirr, hx = r.totals.holdXirr, pc = function (v) { return v == null ? '–' : (v * 100).toFixed(2) + '%'; };
   var k = [[t.kBill, sgn(r.bill), cls(r.bill)], [t.kValue, inr(r.totals.value), ''],
     [t.kHold, inr(r.totals.holdValue), '', r.totals.extraPaidIn > 0 ? inr(r.totals.extraPaidIn) + ' ' + t.kExtra : ''],
-    [t.kX, pc(x), ''], [t.kHX, pc(hx), ''], [t.kPaid, inr(r.totals.paidIn), ''], [t.kOut, inr(r.totals.takenOut), ''], [t.kN, String(n), '']];
+    [t.kX, pc(x), ''], [t.kHX, pc(hx), ''], [t.kPaid, inr(r.totals.paidIn), ''], [t.kOut, inr(r.totals.takenOut), ''], [t.kN, String(n), ''],
+    [t.kFr, inr(r.totals.taxPaid + r.totals.loadPaid), '', t.frSplit.replace('{a}', inr(r.totals.taxPaid)).replace('{b}', inr(r.totals.loadPaid))]];
   $('kpis').innerHTML = k.map(function (a) { return '<div class="kpi"><small>' + esc(a[0]) + '</small><b class="' + a[2] + '">' + a[1] + '</b>' + (a[3] ? '<small>' + esc(a[3]) + '</small>' : '') + '</div>'; }).join('');
   var f = $('freq');
   if (r.totals.frequentSwitching) { f.style.display = 'block'; f.textContent = t.freq.replace('{n}', r.totals.movesPerYear.toFixed(1)); } else f.style.display = 'none';
@@ -234,6 +235,7 @@ function render() {
     if (d.kind === 'switch') sub += '<br>' + esc(t.sw) + ' ' + nm(d.toFund);
     if (d.kind === 'roundtrip') sub += '<br>' + esc(t.back) + ' ' + dmy(d.backOnDate) + ' · ' + d.daysOut + ' ' + esc(t.daysOut);
     if (d.kind === 'sip_stop') sub += '<br>' + d.instalments + ' ' + esc(t.inst) + (d.resumed ? '' : '<br>' + esc(t.notResumed));
+    if (d.tax != null && d.tax + d.load > 0.5) sub += '<br>' + inr(d.tax + d.load) + ' ' + esc(t.fr);
     var diff = d.priced ? '<span class="' + cls(d.diff) + '">' + sgn(d.diff) + '</span>' :
       (d.kind === 'withdrawal' ? '<span class="sub">' + esc(t.outBill) + '</span>' : '<span class="sub">' + esc(t.flagOnly) + ' ' + d.runPct.toFixed(1) + '% ' + esc(t.overYear) + '</span>');
     var tog = d.path ? '<div class="noprint" style="margin-top:6px"><button class="btn alt sm" data-path="' + i + '">' + esc(open[i] ? t.hidePath : t.showPath) + '</button></div>' : '';
@@ -256,16 +258,21 @@ $('csvBtn').onclick = function () {
 $('printBtn').onclick = $('print2').onclick = function () { window.print(); };
 
 // ---------- crash test ----------
-function runCrash(series, name) {
-  var c = HoldIndex.crashTest(series, { fallPct: +$('cFall').value, lump: +$('cLump').value || 100000, sip: +$('cSip').value || 10000 });
-  lastCrash = { c: c, name: name, s: HoldIndex.prepNavs({ f: series }).f }; renderCrash(); $('crashRep').scrollIntoView({ behavior: 'smooth' });
+function crashOpts(sw) { return { fallPct: +$('cFall').value, lump: +$('cLump').value || 100000, sip: +$('cSip').value || 10000, switchSeries: sw ? sw.series : null }; }
+function runCrash(series, name, sw, others) {
+  var c = HoldIndex.crashTest(series, crashOpts(sw));
+  var cmp = [{ name: name, c: c, odds: HoldIndex.holdingOdds(series) }].concat((others || []).map(function (o) { return { name: o.name, c: HoldIndex.crashTest(o.series, crashOpts(null)), odds: HoldIndex.holdingOdds(o.series) }; }));
+  lastCrash = { c: c, name: name, s: HoldIndex.prepNavs({ f: series }).f, swName: sw ? sw.name : null, odds: cmp[0].odds, cmp: cmp.length > 1 ? cmp : null };
+  renderCrash(); $('crashRep').scrollIntoView({ behavior: 'smooth' });
 }
-$('crashSample').onclick = function () { $('err2').style.display = 'none'; runCrash(HoldIndexSample.navs[HoldIndexSample.fundA], null); };
+$('crashSample').onclick = function () { $('err2').style.display = 'none'; var S = HoldIndexSample; runCrash(S.navs[S.fundA], null, { name: S.fundB, series: S.navs[S.fundB] }, null); };
 $('crashBtn').onclick = function () {
-  var code = $('cFund').value.trim(); $('err2').style.display = 'none';
+  var code = $('cFund').value.trim(), sw = $('cSwitch').value.trim(), more = $('cCompare').value.split(/[,\s]+/).filter(function (x) { return x && x !== code; }); $('err2').style.display = 'none';
   if (!code) { fail('err2', T[L()].pickFund); return; }
+  if (more.length > 3) { fail('err2', T[L()].tooMany); return; }
   busy('load2', true);
-  fetchNav(code).then(function (x) { runCrash(x.series, x.name); }).catch(function (e) { fail('err2', e.message); }).then(function () { busy('load2', false); });
+  Promise.all([fetchNav(code), sw ? fetchNav(sw) : Promise.resolve(null)].concat(more.map(fetchNav))).then(function (r) { runCrash(r[0].series, r[0].name, r[1], r.slice(2)); })
+    .catch(function (e) { fail('err2', e.message); }).then(function () { busy('load2', false); });
 };
 function drawCrash() {
   if (!lastCrash) return; var s = lastCrash.s, c = lastCrash.c, step = Math.max(1, Math.floor(s.length / 900)), xs = [], ys = [];
@@ -283,6 +290,7 @@ function renderCrash() {
   var k = [[t.cFalls.replace('{p}', p), String(c.summary.falls), '', t.cFrom.replace('{a}', dmy(c.from)).replace('{b}', dmy(c.asOf))]];
   c.summary.sell.forEach(function (a) { if (a.n) k.push([t.cSell.replace('{m}', a.months), a.index.toFixed(0), a.index < 99.5 ? 'neg' : 'pos', t.cLost.replace('{a}', a.lost).replace('{b}', a.n)]); });
   if (c.summary.sip) k.push([t.cSip, c.summary.sip.index.toFixed(0), c.summary.sip.index < 99.5 ? 'neg' : 'pos', sgn(c.summary.sip.diff)]);
+  if (c.summary.switched) k.push([t.cSw, c.summary.switched.index.toFixed(0), c.summary.switched.index < 99.5 ? 'neg' : 'pos', (lastCrash.swName || '') + ' · ' + t.cLost.replace('{a}', c.summary.switched.lost).replace('{b}', c.summary.switched.n)]);
   $('crashKpis').innerHTML = k.map(function (a) { return '<div class="kpi"><small>' + esc(a[0]) + '</small><b class="' + a[2] + '">' + a[1] + '</b><small>' + esc(a[3] || '') + '</small></div>'; }).join('');
   var w = $('crashWarn'), ws = [];
   if (!c.episodes.length) ws.push(t.cNone.replace('{p}', p));
@@ -292,14 +300,54 @@ function renderCrash() {
   var cell = function (x) { return !x || x.diff == null ? '<td class="n sub">' + esc(t.tooSoon) + '</td>' : '<td class="n"><span class="' + cls(x.diff) + '">' + sgn(x.diff) + '</span><div class="sub">' + esc(t.idx) + ' ' + x.index.toFixed(0) + '</div></td>'; };
   $('crashRows').innerHTML = c.episodes.map(function (e) {
     return '<tr><td>' + dmy(e.panicDate) + '<div class="sub">' + esc(t.deeper.replace('{p}', e.furtherFallPct.toFixed(0))) + '</div></td><td class="n">−' + e.depthPct.toFixed(1) + '%<div class="sub">' + dmy(e.troughDate) + '</div></td><td>' +
-      (e.recoveryDate ? dmy(e.recoveryDate) + '<div class="sub">' + e.daysToRecover + ' ' + esc(t.days) + '</div>' : '<span class="sub">' + esc(t.notYet) + '</span>') + '</td>' + cell(e.sell[0]) + cell(e.sell[1]) + cell(e.sip) + '</tr>';
+      (e.recoveryDate ? dmy(e.recoveryDate) + '<div class="sub">' + e.daysToRecover + ' ' + esc(t.days) + '</div>' : '<span class="sub">' + esc(t.notYet) + '</span>') + '</td>' + cell(e.sell[0]) + cell(e.sell[1]) + cell(e.sip) + (lastCrash.swName ? cell(e.switched) : '') + '</tr>';
   }).join('');
+  $('swHead').style.display = lastCrash.swName ? '' : 'none';
+  var pc = function (v) { return (v * 100).toFixed(1) + '%'; };
+  $('oddsRows').innerHTML = lastCrash.odds.map(function (o) {
+    var lab = o.years === 1 ? t.yr : t.yrs.replace('{n}', o.years);
+    return o.n ? '<tr><td>' + esc(lab) + '</td><td class="n">' + o.n + '</td><td class="n ' + (o.lossShare > 0 ? 'neg' : 'pos') + '">' + (o.lossShare * 100).toFixed(0) + '%</td><td class="n ' + cls(o.worst) + '">' + pc(o.worst) + '</td><td class="n">' + pc(o.median) + '</td><td class="n">' + pc(o.best) + '</td></tr>' : '<tr><td>' + esc(lab) + '</td><td class="n sub" colspan="5">' + esc(t.noRec) + '</td></tr>';
+  }).join('');
+  var cc = $('cmpCard');
+  if (lastCrash.cmp) {
+    cc.style.display = 'block';
+    var ix = function (x) { return x && x.n ? '<span class="' + (x.index < 99.5 ? 'neg' : 'pos') + '">' + x.index.toFixed(0) + '</span>' : '–'; };
+    $('cmpRows').innerHTML = lastCrash.cmp.map(function (f) { var o5 = f.odds.filter(function (o) { return o.years === 5; })[0];
+      return '<tr><td>' + esc(f.name || t.cSample) + '<div class="sub">' + dmy(f.c.from) + ' – ' + dmy(f.c.asOf) + '</div></td><td class="n">' + f.c.summary.falls + '</td><td class="n">' + ix(f.c.summary.sell[0]) + '</td><td class="n">' + ix(f.c.summary.sell[1]) + '</td><td class="n">' + ix(f.c.summary.sip) + '</td><td class="n">' + (o5 && o5.n ? (o5.lossShare * 100).toFixed(0) + '%' : '–') + '</td></tr>'; }).join('');
+  } else cc.style.display = 'none';
 }
 $('crashCsv').onclick = function () {
   if (!lastCrash) return; var R = function (v) { return v == null ? '' : Math.round(v); };
   var out = [['fund', 'peak_date', 'fall_crossed_line', 'deepest_date', 'depth_pct', 'back_at_peak', 'days_to_recover', 'sold_back_6m_diff', 'sold_back_12m_diff', 'sip_stopped_12m_diff']];
   lastCrash.c.episodes.forEach(function (e) { out.push([lastCrash.name || 'Sample (invented)', e.peakDate, e.panicDate, e.troughDate, e.depthPct.toFixed(1), e.recoveryDate || '', e.daysToRecover == null ? '' : e.daysToRecover, R(e.sell[0] && e.sell[0].diff), R(e.sell[1] && e.sell[1].diff), R(e.sip && e.sip.diff)]); });
   download('holdindex-crash-test.csv', out.map(csvLine).join('\n') + '\n');
+};
+
+// ---------- result card (image) ----------
+function card(lines, big, bigCls, file) {
+  var c = document.createElement('canvas'); c.width = 1080; c.height = 1080; var g = c.getContext('2d');
+  g.fillStyle = '#10243a'; g.fillRect(0, 0, 1080, 1080);
+  g.textAlign = 'left'; g.font = '800 64px Inter Tight, Arial, sans-serif'; g.fillStyle = '#fff'; g.fillText('Hold', 80, 140); var w = g.measureText('Hold').width; g.fillStyle = '#5fe0a0'; g.fillText('Index', 80 + w, 140);
+  g.fillStyle = '#9db2c6'; g.font = '500 30px Inter Tight, Arial, sans-serif'; wrap(g, lines.head, 80, 215, 920, 40);
+  g.textAlign = 'center'; g.fillStyle = bigCls === 'bad' ? '#ff8f86' : bigCls === 'mid' ? '#ffd27a' : '#5fe0a0'; g.font = '700 300px JetBrains Mono, monospace'; g.fillText(big, 540, 590);
+  g.fillStyle = '#fff'; g.font = '600 36px Inter Tight, Arial, sans-serif'; g.fillText(lines.sub, 540, 665);
+  g.textAlign = 'left'; g.font = '500 34px Inter Tight, Arial, sans-serif'; var y = 770;
+  lines.rows.forEach(function (r) { g.fillStyle = '#9db2c6'; g.fillText(r[0], 80, y); g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = '700 34px JetBrains Mono, monospace'; g.fillText(r[1], 1000, y); g.textAlign = 'left'; g.font = '500 34px Inter Tight, Arial, sans-serif'; y += 58; });
+  g.fillStyle = '#9db2c6'; g.font = '500 24px Inter Tight, Arial, sans-serif'; wrap(g, T[L()].cardTag + ' · MIT License · ' + location.host, 80, 1000, 920, 32);
+  var a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = file; document.body.appendChild(a); a.click(); a.remove();
+}
+function wrap(g, text, x, y, maxW, lh) { var words = String(text).split(' '), line = ''; words.forEach(function (w) { var t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t; }); if (line) g.fillText(line, x, y); }
+$('shareBtn').onclick = function () {
+  if (!last) return; var r = last.result, t = T[L()], hi = r.holdIndex;
+  card({ head: (last.isSample ? t.sampleTitle : t.yourTitle) + dmy(r.asOf), sub: t.cardSub, rows: [[t.cardBill, sgn(r.bill)], [t.kN, String(r.totals.pricedDecisions)], [t.kX + ' / ' + t.hold.toLowerCase(), (r.totals.xirr == null ? '–' : (r.totals.xirr * 100).toFixed(1) + '%') + ' / ' + (r.totals.holdXirr == null ? '–' : (r.totals.holdXirr * 100).toFixed(1) + '%')]] },
+    hi.toFixed(0), r.totals.pricedDecisions === 0 || hi >= 99.5 ? '' : hi >= 50 ? 'mid' : 'bad', 'holdindex-result.png');
+};
+$('share2').onclick = function () {
+  if (!lastCrash) return; var c = lastCrash.c, t = T[L()], s12 = c.summary.sell[1] && c.summary.sell[1].n ? c.summary.sell[1] : c.summary.sell[0];
+  if (!s12 || !s12.n) return;
+  var rows = c.summary.sell.filter(function (a) { return a.n; }).map(function (a) { return [t.cardSell.replace('{m}', a.months), a.index.toFixed(0)]; });
+  if (c.summary.sip) rows.push([t.cardSip, c.summary.sip.index.toFixed(0)]);
+  card({ head: (lastCrash.name || t.cSample) + ' · ' + t.cFalls.replace('{p}', c.settings.fallPct) + ': ' + c.summary.falls, sub: 'Hold Index · ' + t.cardSell.replace('{m}', s12.months).toLowerCase(), rows: rows }, s12.index.toFixed(0), s12.index >= 99.5 ? '' : s12.index >= 50 ? 'mid' : 'bad', 'holdindex-crash-test.png');
 };
 
 // ---------- start ----------
