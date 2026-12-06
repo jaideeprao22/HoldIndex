@@ -194,34 +194,50 @@
     var live = txns.filter(function (x) { return x.t <= asOf; });
     var decisions = [];
 
+    // A decision is two sets of "legs": what leaving it alone would hold, and what the investor holds instead.
+    // A leg is { fund | null (cash), t, amount }. Its value on day T is amount / nav(t) * nav(T), or the cash amount.
+    function legsValue(legs, T, fundOnly) {
+      var v = 0;
+      for (var i = 0; i < legs.length; i++) {
+        var g = legs[i];
+        if (g.t > T) continue;
+        if (g.fund) v += g.amount / nav(g.fund, g.t) * nav(g.fund, T);
+        else if (!fundOnly) v += g.amount;
+      }
+      return v;
+    }
+    function push(d) {
+      if (d.left) { d.leftAlone = legsValue(d.left, asOf); d.have = legsValue(d.haveLegs, asOf); d.inFund = legsValue(d.haveLegs, asOf, true); }
+      if (d.priced) d.diff = d.have - d.leftAlone;
+      decisions.push(d);
+    }
+
     // 2. switches
     live.filter(function (x) { return x.type === 'switch'; }).forEach(function (x) {
-      var left = x.amount / nav(x.fund, x.t) * today(x.fund);
-      var have = x.amount / nav(x.toFund, x.t) * today(x.toFund);
-      decisions.push({ t: x.t, kind: 'switch', label: afterFall(x.fund, x.t) ? 'switch_fall' : 'switch', fund: x.fund, toFund: x.toFund,
-        amount: x.amount, leftAlone: left, have: have, inFund: have, diff: have - left, priced: true });
+      push({ t: x.t, kind: 'switch', label: afterFall(x.fund, x.t) ? 'switch_fall' : 'switch', fund: x.fund, toFund: x.toFund, amount: x.amount, priced: true,
+        left: [{ fund: x.fund, t: x.t, amount: x.amount }], haveLegs: [{ fund: x.toFund, t: x.t, amount: x.amount }] });
     });
 
     // 3. sales: matched to later lump-sum purchases (round trips), remainder is money taken out
     var buys = live.filter(function (x) { return x.type === 'buy'; }).map(function (x) { return { x: x, remaining: x.amount }; });
     live.filter(function (x) { return x.type === 'sell'; }).forEach(function (x) {
-      var need = x.amount, matched = 0, have = 0, lastBuy = null;
+      var need = x.amount, matched = 0, lastBuy = null, parts = [];
       for (var i = 0; i < buys.length && need > 0.005; i++) {
         var b = buys[i];
         if (b.remaining <= 0.005 || b.x.t <= x.t || b.x.t > x.t + o.buybackDays * DAY) continue;
         var part = Math.min(need, b.remaining);
         b.remaining -= part; need -= part; matched += part; lastBuy = b.x;
-        have += part / nav(b.x.fund, b.x.t) * today(b.x.fund);
+        parts.push({ fund: b.x.fund, t: b.x.t, amount: part });
       }
-      var perRupeeLeft = today(x.fund) / nav(x.fund, x.t);
       if (matched > 0.5) {
-        var left = matched * perRupeeLeft;
-        decisions.push({ t: x.t, kind: 'roundtrip', label: afterFall(x.fund, x.t) ? 'roundtrip_fall' : 'roundtrip', fund: x.fund,
-          toFund: lastBuy.fund, backOn: lastBuy.t, amount: matched, leftAlone: left, have: have, inFund: have, diff: have - left, priced: true });
+        var hl = [{ fund: null, t: x.t, amount: matched }];           // cash while out of the market
+        parts.forEach(function (q) { hl.push({ fund: null, t: q.t, amount: -q.amount }); hl.push(q); });
+        push({ t: x.t, kind: 'roundtrip', label: afterFall(x.fund, x.t) ? 'roundtrip_fall' : 'roundtrip', fund: x.fund, toFund: lastBuy.fund, backOn: lastBuy.t,
+          daysOut: Math.round((lastBuy.t - x.t) / DAY), amount: matched, priced: true, left: [{ fund: x.fund, t: x.t, amount: matched }], haveLegs: hl });
       }
       if (need > 0.5) {
-        decisions.push({ t: x.t, kind: 'withdrawal', label: 'withdrawal', fund: x.fund, amount: need,
-          leftAlone: need * perRupeeLeft, have: need, inFund: 0, diff: null, priced: false });
+        push({ t: x.t, kind: 'withdrawal', label: 'withdrawal', fund: x.fund, amount: need, priced: false, diff: null,
+          left: [{ fund: x.fund, t: x.t, amount: need }], haveLegs: [{ fund: null, t: x.t, amount: need }] });
       }
     });
 
@@ -229,7 +245,7 @@
     buys.forEach(function (b) {
       if (b.remaining < b.x.amount - 0.5) return;
       var pct = strongRun(b.x.fund, b.x.t);
-      if (pct != null) decisions.push({ t: b.x.t, kind: 'strong_run', label: 'strong_run', fund: b.x.fund, amount: b.x.amount,
+      if (pct != null) push({ t: b.x.t, kind: 'strong_run', label: 'strong_run', fund: b.x.fund, amount: b.x.amount,
         runPct: pct, leftAlone: null, have: null, inFund: 0, diff: null, priced: false });
     });
 
@@ -246,11 +262,10 @@
           dues.push(due);
         }
         if (!dues.length) return;
-        var left = 0;
-        dues.forEach(function (d) { left += from.amount / nav(f, d) * today(f); });
-        var cash = dues.length * from.amount;
-        decisions.push({ t: dues[0], kind: 'sip_stop', label: afterFall(f, dues[0]) ? 'sip_stop_fall' : 'sip_stop', fund: f,
-          amount: cash, instalments: dues.length, resumed: resumed, leftAlone: left, have: cash, inFund: 0, diff: cash - left, priced: true });
+        push({ t: dues[0], kind: 'sip_stop', label: afterFall(f, dues[0]) ? 'sip_stop_fall' : 'sip_stop', fund: f,
+          amount: dues.length * from.amount, instalments: dues.length, resumed: resumed, priced: true,
+          left: dues.map(function (d) { return { fund: f, t: d, amount: from.amount }; }),
+          haveLegs: dues.map(function (d) { return { fund: null, t: d, amount: from.amount }; }) });
       }
       for (var i = 0; i < s.length - 1; i++) {
         if (s[i + 1].t - s[i].t > o.sipGapDays * DAY) price(s[i], s[i + 1].t - 20 * DAY, 0, true);
@@ -261,9 +276,50 @@
 
     decisions.sort(function (a, b) { return a.t - b.t; });
 
-    // 6. totals
+    // 6. the path of every decision through time: was it ahead or behind, and when?
+    function diffAt(d, T) { return legsValue(d.haveLegs, T) - legsValue(d.left, T); }
+    decisions.forEach(function (d) {
+      if (!d.left) return;
+      var pts = [], ahead = 0, worst = 0, best = 0, worstT = d.t, bestT = d.t;
+      for (var k = 0; ; k++) {
+        var T = Math.min(addMonths(d.t, k), asOf), v = diffAt(d, T);
+        pts.push([T, v]);
+        if (v > 0.5) ahead++;
+        if (v < worst) { worst = v; worstT = T; }
+        if (v > best) { best = v; bestT = T; }
+        if (T >= asOf) break;
+      }
+      function cp(m) { var T = addMonths(d.t, m); return T <= asOf ? diffAt(d, T) : null; }
+      d.path = { points: pts, m3: cp(3), y1: cp(12), y3: cp(36), aheadShare: pts.length > 1 ? ahead / (pts.length - 1) : 0,
+        worst: worst, worstDate: iso(worstT), best: best, bestDate: iso(bestT) };
+    });
+
+    // 7. portfolio through time: what happened against what leaving every priced decision alone would hold
+    var first = live.length ? live[0].t : asOf;
+    var series = [];
+    (function () {
+      var ev = [];
+      live.forEach(function (x) {
+        var u = x.amount / nav(x.fund, x.t);
+        if (x.type === 'buy' || x.type === 'sip') ev.push([x.t, x.fund, u]);
+        else if (x.type === 'sell') ev.push([x.t, x.fund, -u]);
+        else { ev.push([x.t, x.fund, -u]); ev.push([x.t, x.toFund, x.amount / nav(x.toFund, x.t)]); }
+      });
+      var un = {}, p = 0, pricedD = decisions.filter(function (d) { return d.priced; });
+      for (var k = 0; ; k++) {
+        var T = Math.min(addMonths(first, k), asOf);
+        while (p < ev.length && ev[p][0] <= T) { un[ev[p][1]] = (un[ev[p][1]] || 0) + ev[p][2]; p++; }
+        var act = 0; Object.keys(un).forEach(function (f) { act += un[f] * nav(f, T); });
+        var hold = act;
+        pricedD.forEach(function (d) { hold += legsValue(d.left, T) - legsValue(d.haveLegs, T, true); });
+        series.push({ date: iso(T), t: T, actual: act, hold: hold });
+        if (T >= asOf) break;
+      }
+    })();
+
+    // 8. totals
     var bill = 0, sumLeft = 0, sumHave = 0, extraPaidIn = 0, holdValue = value, moves = 0;
-    var habits = {};
+    var habits = {}, byFund = {}, byYear = {};
     decisions.forEach(function (d) {
       if (d.kind === 'switch' || d.kind === 'roundtrip') moves++;
       if (!d.priced) return;
@@ -272,10 +328,15 @@
       if (d.kind === 'sip_stop') extraPaidIn += d.amount;
       var h = habits[d.label] = habits[d.label] || { label: d.label, count: 0, diff: 0 };
       h.count++; h.diff += d.diff;
+      var bf = byFund[d.fund] = byFund[d.fund] || { fund: d.fund, count: 0, diff: 0 }; bf.count++; bf.diff += d.diff;
+      var y = iso(d.t).slice(0, 4), by = byYear[y] = byYear[y] || { year: y, count: 0, diff: 0 }; by.count++; by.diff += d.diff;
     });
-    var first = live.length ? live[0].t : asOf;
     var years = Math.max((asOf - first) / (365.25 * DAY), 1 / 12);
     var perYear = moves / years;
+    var holdFlows = flows.slice(0, -1);
+    decisions.forEach(function (d) { if (d.kind === 'sip_stop') d.left.forEach(function (g) { holdFlows.push([g.t, -g.amount]); }); });
+    holdFlows.push([asOf, holdValue]); holdFlows.sort(function (a, b) { return a[0] - b[0]; });
+    function vals(o2) { return Object.keys(o2).map(function (k) { return o2[k]; }); }
 
     return {
       asOf: iso(asOf),
@@ -284,16 +345,70 @@
       bill: bill,
       totals: {
         paidIn: paidIn, takenOut: takenOut, value: value, xirr: xirr(flows),
-        holdValue: holdValue, extraPaidIn: extraPaidIn,
+        holdValue: holdValue, holdXirr: xirr(holdFlows), extraPaidIn: extraPaidIn,
         pricedDecisions: decisions.filter(function (d) { return d.priced; }).length,
-        movesPerYear: perYear, frequentSwitching: perYear > o.freqPerYear
+        movesPerYear: perYear, frequentSwitching: perYear > o.freqPerYear, years: years
       },
       holdings: holdings,
       warnings: warnings,
-      habits: Object.keys(habits).map(function (k) { return habits[k]; }).sort(function (a, b) { return a.diff - b.diff; }),
-      decisions: decisions.map(function (d) { var c = {}; Object.keys(d).forEach(function (k) { c[k] = d[k]; }); c.date = iso(d.t); if (d.backOn) c.backOnDate = iso(d.backOn); return c; })
+      series: series,
+      habits: vals(habits).sort(function (a, b) { return a.diff - b.diff; }),
+      byFund: vals(byFund).sort(function (a, b) { return a.diff - b.diff; }),
+      byYear: vals(byYear).sort(function (a, b) { return a.year < b.year ? -1 : 1; }),
+      decisions: decisions.map(function (d) { var c = {}; Object.keys(d).forEach(function (k) { if (k !== 'left' && k !== 'haveLegs') c[k] = d[k]; }); c.date = iso(d.t); if (d.backOn) c.backOnDate = iso(d.backOn); return c; })
     };
   }
 
-  return { analyse: analyse, parseCSV: parseCSV, parseDate: parseDate, iso: iso, addMonths: addMonths, xirr: xirr, navOn: navOn, prepNavs: prepNavs, DEFAULTS: DEFAULTS, version: '0.1.1' };
+  // ---------- crash test: what reacting to each fall in ONE fund's real history cost ----------
+  // For every fall of fallPct or more from a peak, prices two reactions against simply holding:
+  //   (a) selling a lump sum on the day the fall crossed the line and coming back after N months
+  //   (b) stopping a monthly SIP for sipMonths months
+  function crashTest(rawSeries, options) {
+    var c = { fallPct: 15, waitMonths: [6, 12], sipMonths: 12, lump: 100000, sip: 10000 };
+    if (options) Object.keys(options).forEach(function (k) { if (options[k] != null) c[k] = options[k]; });
+    var s = prepNavs({ f: rawSeries }).f;
+    if (!s.length) throw new Error('No price history.');
+    var asOf = c.asOf != null ? parseDate(c.asOf) : s[s.length - 1][0];
+    var end = navOn(s, asOf), eps = [], peak = s[0][1], peakT = s[0][0], cur = null;
+    for (var i = 1; i < s.length && s[i][0] <= asOf; i++) {
+      var t = s[i][0], n = s[i][1];
+      if (!cur) {
+        if (n > peak) { peak = n; peakT = t; }
+        else if (n <= peak * (1 - c.fallPct / 100)) cur = { peakT: peakT, peak: peak, panicT: t, panic: n, troughT: t, trough: n };
+      } else {
+        if (n < cur.trough) { cur.trough = n; cur.troughT = t; }
+        if (n >= cur.peak) { cur.recT = t; eps.push(cur); cur = null; peak = n; peakT = t; }
+      }
+    }
+    if (cur) eps.push(cur);
+    var tot = { sell: {}, sipLeft: 0, sipHave: 0, sipN: 0 };
+    var out = eps.map(function (e) {
+      var left = c.lump / e.panic * end;
+      var sell = c.waitMonths.map(function (m) {
+        var rt = addMonths(e.panicT, m);
+        if (rt > asOf) return { months: m, reentryDate: null };
+        var have = c.lump / navOn(s, rt) * end;
+        var a = tot.sell[m] = tot.sell[m] || { left: 0, have: 0, n: 0, lost: 0 };
+        a.left += left; a.have += have; a.n++; if (have < left) a.lost++;
+        return { months: m, reentryDate: iso(rt), reentryNav: navOn(s, rt), left: left, have: have, diff: have - left, index: 100 * have / left };
+      });
+      var sl = 0, sn = 0;
+      for (var k = 1; k <= c.sipMonths; k++) { var due = addMonths(e.panicT, k); if (due > asOf) break; sl += c.sip / navOn(s, due) * end; sn++; }
+      var sip = sn ? { instalments: sn, left: sl, have: sn * c.sip, diff: sn * c.sip - sl, index: 100 * sn * c.sip / sl } : null;
+      if (sip) { tot.sipLeft += sl; tot.sipHave += sip.have; tot.sipN++; }
+      return { peakDate: iso(e.peakT), peakNav: e.peak, panicDate: iso(e.panicT), panicNav: e.panic, troughDate: iso(e.troughT), troughNav: e.trough,
+        depthPct: (1 - e.trough / e.peak) * 100, recoveryDate: e.recT ? iso(e.recT) : null, daysToRecover: e.recT ? Math.round((e.recT - e.peakT) / DAY) : null,
+        furtherFallPct: (1 - e.trough / e.panic) * 100, sell: sell, sip: sip };
+    });
+    return {
+      asOf: iso(asOf), from: iso(s[0][0]), settings: c, episodes: out,
+      summary: {
+        falls: out.length,
+        sell: c.waitMonths.map(function (m) { var a = tot.sell[m]; return a ? { months: m, n: a.n, lost: a.lost, index: 100 * a.have / a.left, diff: a.have - a.left } : { months: m, n: 0 }; }),
+        sip: tot.sipN ? { n: tot.sipN, index: 100 * tot.sipHave / tot.sipLeft, diff: tot.sipHave - tot.sipLeft } : null
+      }
+    };
+  }
+
+  return { analyse: analyse, crashTest: crashTest, parseCSV: parseCSV, parseDate: parseDate, iso: iso, addMonths: addMonths, xirr: xirr, navOn: navOn, prepNavs: prepNavs, DEFAULTS: DEFAULTS, version: '0.2.0' };
 });

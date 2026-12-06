@@ -112,5 +112,59 @@ const r = H.analyse(S.txns, S.navs, S.asOf);
   ok('more sold than bought raises an incomplete-history warning');
 }
 
+// ---- 10. Value-through-time series ends where the totals end ----------------
+{
+  const last = r.series[r.series.length - 1];
+  near(last.actual, r.totals.value, 0.01, 'series actual end');
+  near(last.hold, r.totals.holdValue, 0.01, 'series hold end');
+  assert.ok(r.series.length > 90);
+  // before the first decision the two lines are the same line
+  r.series.filter(p => p.date < '2020-03-25').forEach(p => near(p.hold, p.actual, 1e-6, 'pre-decision ' + p.date));
+  ok('value-through-time series matches the totals and starts as one line');
+}
+
+// ---- 11. Decision paths: hand check on the one-switch case -----------------
+{
+  const navs = { X: [['2020-01-01', 10], ['2020-04-01', 8], ['2021-01-01', 20]], Y: [['2020-01-01', 50], ['2020-04-01', 50], ['2021-01-01', 60]] };
+  const q = H.analyse([{ date: '2019-12-01', type: 'BUY', fund: 'X', amount: 1000 }, { date: '2020-01-01', type: 'SWITCH', fund: 'X', amount: 1000, toFund: 'Y' }], navs, '2021-01-01');
+  const d = q.decisions[0];
+  near(d.path.m3, 1000 - 800, 1e-9, '3-month difference');   // ahead by 200 after three months
+  near(d.path.y1, 1200 - 2000, 1e-9, '1-year difference');  // behind by 800 after a year
+  assert.strictEqual(d.path.y3, null);
+  assert.ok(d.path.aheadShare > 0 && d.path.aheadShare < 1);
+  near(d.path.points[d.path.points.length - 1][1], d.diff, 1e-9, 'path ends at the ledger difference');
+  r.decisions.filter(x => x.priced).forEach(x => near(x.path.points[x.path.points.length - 1][1], x.diff, 1e-6, 'path end'));
+  ok('decision paths: ahead at 3 months, behind at 1 year, ends at the ledger figure');
+}
+
+// ---- 12. Crash test on a hand-built price history --------------------------
+{
+  // 100 -> falls to 70 -> recovers to 100 -> ends at 200
+  const s = [['2020-01-01', 100], ['2020-02-01', 84], ['2020-03-01', 70], ['2020-08-01', 90], ['2021-02-01', 100], ['2022-02-01', 200]];
+  const c = H.crashTest(s, { fallPct: 15, waitMonths: [6, 12], sipMonths: 12, lump: 100000, sip: 10000 });
+  assert.strictEqual(c.episodes.length, 1);
+  const e = c.episodes[0];
+  assert.strictEqual(e.panicDate, '2020-02-01'); assert.strictEqual(e.troughDate, '2020-03-01'); assert.strictEqual(e.recoveryDate, '2021-02-01');
+  near(e.depthPct, 30, 1e-9, 'depth');
+  near(e.sell[0].left, 100000 / 84 * 200, 1e-6, 'hold value');
+  near(e.sell[0].have, 100000 / 90 * 200, 1e-6, 'sold, back after 6 months at 90');
+  near(e.sell[1].have, 100000 / 100 * 200, 1e-6, 'sold, back after 12 months at 100');
+  assert.ok(e.sell[0].diff < 0 && e.sell[1].diff < 0);
+  assert.strictEqual(e.sip.instalments, 12);
+  near(e.sip.have, 120000, 1e-9, 'cash kept');
+  assert.ok(e.sip.left > 120000);
+  near(c.summary.sell[0].index, 100 * 84 / 90, 1e-6, 'summary index');
+  assert.strictEqual(H.crashTest([['2020-01-01', 100], ['2021-01-01', 120], ['2022-01-01', 150]]).episodes.length, 0);
+  ok('crash test: one fall found and priced by hand arithmetic; steady rise has none');
+}
+
+// ---- 13. Rules can be changed ----------------------------------------------
+{
+  const q = H.analyse(S.txns, S.navs, S.asOf, { buybackDays: 30, fallPct: 60 });
+  assert.ok(!q.decisions.some(d => d.kind === 'roundtrip'));
+  assert.ok(!q.decisions.some(d => /fall/.test(d.label)));
+  ok('changing the rules changes the labels');
+}
+
 console.log(`\nAll ${n} checks passed.`);
 console.log(JSON.stringify({ holdIndex: +r.holdIndex.toFixed(1), bill: Math.round(r.bill), value: Math.round(r.totals.value), holdValue: Math.round(r.totals.holdValue), xirrPct: +(r.totals.xirr * 100).toFixed(2), rows: r.decisions.map(d => [d.date, d.label, Math.round(d.amount), d.leftAlone && Math.round(d.leftAlone), d.have && Math.round(d.have), d.diff && Math.round(d.diff)]) }, null, 1));
