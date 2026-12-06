@@ -8,6 +8,11 @@ Most portfolio tools tell an investor what their funds returned. HoldIndex answe
 - Author: **Dr. Jaideep Rao M.**
 - Licence: **MIT License**
 
+## Two tools in one
+
+1. **My decisions.** Enter a transaction history (row by row, as a monthly SIP run, or by CSV) and get every decision priced.
+2. **Crash-test a fund.** Pick any fund in India. HoldIndex finds every fall in its real price record and prices two reactions against simply holding: selling on the day the fall crossed the line and coming back 6 or 12 months later, and stopping a monthly SIP for 12 months. It needs no statement and no login.
+
 ## What it produces
 
 | Output | What it is |
@@ -16,6 +21,9 @@ Most portfolio tools tell an investor what their funds returned. HoldIndex answe
 | **Behaviour bill** | The same gap in rupees, summed over every priced decision. |
 | **The ledger** | One row per decision: date, amount, label, value if left alone, value the investor has, difference. |
 | **Habit summary** | The differences added up by habit, largest cost first. |
+| **Money through time** | A chart of what actually happened against what leaving every priced decision alone would hold, month by month. |
+| **The path of each decision** | Its difference after 3 months, 1 year and 3 years, the months it was ahead, and its lowest and highest points. |
+| **Where the bill came from** | The bill split by habit, by fund and by year. |
 | **Totals** | Money paid in, money taken out, fund value today, the investor's own yearly return (XIRR), and the value had every priced decision been left alone. |
 
 ## How each decision is priced
@@ -34,7 +42,7 @@ Most portfolio tools tell an investor what their funds returned. HoldIndex answe
 
 Open `index.html` (or the hosted site) and press **See the sample report**. The sample uses invented prices and an invented investor.
 
-For a real history, upload a CSV with one row per transaction. The `fund` column takes the AMFI scheme code:
+For a real history, add rows in the page (a search box finds each fund's scheme code), or import a CSV with one row per transaction. The `fund` column takes the AMFI scheme code:
 
 ```
 date,type,fund,amount,to_fund
@@ -55,7 +63,10 @@ const HoldIndex = require('./engine.js');
 const result = HoldIndex.analyse(transactions, navs, '2026-11-30');
 // transactions: [{ date, type, fund, amount, toFund }]
 // navs: { fund: [[date, nav], ...] }
-console.log(result.holdIndex, result.bill, result.decisions);
+console.log(result.holdIndex, result.bill, result.decisions, result.series);
+
+const crash = HoldIndex.crashTest(navSeries, { fallPct: 15 });
+console.log(crash.summary, crash.episodes);
 ```
 
 ## Checks
@@ -64,7 +75,7 @@ console.log(result.holdIndex, result.bill, result.decisions);
 node test/engine.test.js
 ```
 
-Eight checks, including: one switch against hand arithmetic; flat prices giving a bill of exactly zero; and a rebuilt portfolio (the same investor with the switch, the round trip and the SIP stop removed) arriving at the engine's "left alone" value by a separate route.
+Thirteen checks, including: one switch against hand arithmetic; flat prices giving a bill of exactly zero; and a rebuilt portfolio (the same investor with the switch, the round trip and the SIP stop removed) arriving at the engine's "left alone" value by a separate route; decision paths and the crash test against hand arithmetic.
 
 ## Limits
 
@@ -74,7 +85,7 @@ Eight checks, including: one switch against hand arithmetic; flat prices giving 
 - Exit loads, stamp duty and tax are left out.
 - Growth plans are priced correctly. Payout (IDCW / dividend) plans are under-valued, because their NAV drops at each payout; the site shows a warning for them.
 - If the file shows more units sold than bought, the history is incomplete and the site says so.
-- Version 0.1.0 reads a CSV. Reading the CAMS / KFintech account statement directly is the next step.
+- Reading the CAMS / KFintech account statement directly is the next step.
 
 ## Licence
 
