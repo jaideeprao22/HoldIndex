@@ -14,21 +14,9 @@ var T = {
   noRows: 'Add at least one transaction first.', badRow: 'Row {n} is incomplete: it needs a date, a fund and an amount.', pickFund: 'Enter a fund scheme code first, or use the search.',
   showPath: 'Show its path', hidePath: 'Hide path', p3: 'After 3 months', p1: 'After 1 year', p3y: 'After 3 years', pNow: 'Today', pAhead: 'Months it was ahead', pWorst: 'Lowest point', pBest: 'Highest point', tooSoon: 'too soon',
   actual: 'Actual', hold: 'Left alone', gap: 'Gap',
-  cTitle: 'Crash test: ', cSample: 'Sample Equity Fund (invented prices)', cFrom: 'Price record from {a} to {b}', cFalls: 'Falls of {p}% or more', cSell: 'Sold and came back after {m} months: Hold Index', cLost: 'cost money in {a} of {b} falls', cSip: 'SIP stopped for 12 months: Hold Index', cNone: 'This fund has had no fall of {p}% or more in its record. Try a smaller percentage.', notYet: 'still below its old peak', days: 'days', deeper: 'fell a further {p}% after that day', ahead: 'came out ahead', idx: 'index' },
- te: { labels: { switch: 'ఫండ్ మార్చారు', switch_fall: 'పతనం తర్వాత అమ్మారు', roundtrip: 'అమ్మి తిరిగి కొన్నారు', roundtrip_fall: 'పతనం తర్వాత అమ్మారు', withdrawal: 'డబ్బు తీసుకున్నారు', sip_stop: 'SIP ఆపారు', sip_stop_fall: 'పతనం తర్వాత SIP ఆపారు', strong_run: 'బాగా పెరిగిన తర్వాత కొన్నారు' },
-  types: { sip: 'SIP', buy: 'కొనుగోలు', sell: 'అమ్మకం', switch: 'స్విచ్' },
-  sw: 'దీనికి స్విచ్:', back: 'తిరిగి కొన్న తేదీ', daysOut: 'రోజులు మార్కెట్ బయట', inst: 'వాయిదాలు తప్పాయి', notResumed: 'SIP తిరిగి మొదలు కాలేదు; మొదటి 12 నెలలకు ధర కట్టారు', outBill: 'బిల్లులో కలపలేదు', flagOnly: 'గుర్తు మాత్రమే: ఫండ్ పెరుగుదల', overYear: 'అంతకు ముందు సంవత్సరంలో',
-  kBill: 'ప్రవర్తన బిల్లు', kValue: 'నేటి ఫండ్ విలువ', kHold: 'ధర కట్టిన ప్రతి నిర్ణయాన్ని అలాగే వదిలేస్తే విలువ', kPaid: 'పెట్టిన డబ్బు', kOut: 'తీసుకున్న డబ్బు', kX: 'మీ సొంత వార్షిక రాబడి', kHX: 'అలాగే ఉంచితే వార్షిక రాబడి', kExtra: 'SIP ద్వారా అదనంగా పెట్టి ఉండేవారు', kN: 'ధర కట్టిన నిర్ణయాలు',
-  capGood: 'మీ నిర్ణయాలు హోల్డింగ్‌తో సమానం లేదా మెరుగు.', capMid: 'హోల్డింగ్ ఇచ్చే దానిలో కొంత భాగం మీ నిర్ణయాల వల్ల తగ్గింది.', capBad: 'హోల్డింగ్ ఇచ్చే దానిలో సగం కంటే తక్కువ మీ నిర్ణయాల వల్ల మిగిలింది.', capNone: 'ధర కట్టే నిర్ణయాలు లేవు. మీరు అలాగే ఉంచారు.',
-  freq: 'తరచూ మార్పులు: సంవత్సరానికి {n} స్విచ్‌లు మరియు అమ్మి-కొనడాలు.', sampleTitle: 'నమూనా రిపోర్ట్ (కల్పిత ధరలు, కల్పిత పెట్టుబడిదారు), విలువ కట్టిన తేదీ ', yourTitle: 'మీ రిపోర్ట్, విలువ కట్టిన తేదీ ',
-  wOver: 'ఈ చరిత్రలో కొన్నదానికంటే ఎక్కువ యూనిట్లు అమ్మినట్లు ఉంది: {f}. చరిత్ర అసంపూర్ణంగా ఉంది; సరైన ఫలితం కోసం ముందు కొనుగోళ్లు చేర్చండి.', wIdcw: 'పేఅవుట్ (IDCW / డివిడెండ్) ప్లాన్: {f}. ప్రతి పేఅవుట్‌కు దీని NAV తగ్గుతుంది, కాబట్టి హోల్డింగ్ విలువ తక్కువగా లెక్కించబడుతుంది. గ్రోత్ ప్లాన్‌లకు ధర సరిగ్గా ఉంటుంది.',
-  qNone: 'ఫండ్ దొరకలేదు.', qErr: 'శోధన అందుబాటులో లేదు. ఇంటర్నెట్ సరిచూడండి.', noNav: 'ఈ స్కీమ్ కోడ్‌కు ధరల చరిత్ర లోడ్ కాలేదు: ', netErr: '. కోడ్ మరియు ఇంటర్నెట్ సరిచూడండి.', none: 'చూపడానికి నిర్ణయాలు లేవు.',
-  noRows: 'ముందు కనీసం ఒక లావాదేవీ చేర్చండి.', badRow: 'వరుస {n} అసంపూర్ణం: తేదీ, ఫండ్, మొత్తం కావాలి.', pickFund: 'ముందు ఫండ్ స్కీమ్ కోడ్ ఇవ్వండి, లేదా సెర్చ్ వాడండి.',
-  showPath: 'దీని మార్గం చూపు', hidePath: 'మార్గం దాచు', p3: '3 నెలల తర్వాత', p1: '1 సంవత్సరం తర్వాత', p3y: '3 సంవత్సరాల తర్వాత', pNow: 'నేడు', pAhead: 'ముందున్న నెలలు', pWorst: 'అత్యల్ప స్థాయి', pBest: 'అత్యధిక స్థాయి', tooSoon: 'ఇంకా సమయం కాలేదు',
-  actual: 'నిజంగా', hold: 'అలాగే వదిలేస్తే', gap: 'తేడా',
-  cTitle: 'క్రాష్ టెస్ట్: ', cSample: 'నమూనా ఈక్విటీ ఫండ్ (కల్పిత ధరలు)', cFrom: 'ధరల రికార్డు {a} నుంచి {b} వరకు', cFalls: '{p}% లేదా అంతకంటే ఎక్కువ పతనాలు', cSell: 'అమ్మి {m} నెలల తర్వాత తిరిగి వస్తే: హోల్డ్ ఇండెక్స్', cLost: '{b} పతనాల్లో {a} సార్లు డబ్బు తగ్గింది', cSip: 'SIP 12 నెలలు ఆపితే: హోల్డ్ ఇండెక్స్', cNone: 'ఈ ఫండ్ రికార్డులో {p}% లేదా అంతకంటే ఎక్కువ పతనం లేదు. చిన్న శాతం ప్రయత్నించండి.', notYet: 'ఇంకా పాత గరిష్ఠం కంటే కింద ఉంది', days: 'రోజులు', deeper: 'ఆ రోజు తర్వాత మరో {p}% పడింది', ahead: 'లాభంగా ముగిసింది', idx: 'ఇండెక్స్' }
+  cTitle: 'Crash test: ', cSample: 'Sample Equity Fund (invented prices)', cFrom: 'Price record from {a} to {b}', cFalls: 'Falls of {p}% or more', cSell: 'Sold and came back after {m} months: Hold Index', cLost: 'cost money in {a} of {b} falls', cSip: 'SIP stopped for 12 months: Hold Index', cNone: 'This fund has had no fall of {p}% or more in its record. Try a smaller percentage.', notYet: 'still below its old peak', days: 'days', deeper: 'fell a further {p}% after that day', ahead: 'came out ahead', idx: 'index' }
 };
-var L = function () { return document.body.getAttribute('lang') || 'en'; };
+var L = function () { return 'en'; };
 var last = null, lastCrash = null, navCache = {}, focusBox = null, open = {};
 
 // ---------- helpers ----------
@@ -45,17 +33,6 @@ function download(name, text) { var a = document.createElement('a'); a.href = UR
 function csvLine(r) { return r.map(function (s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; }).join(','); }
 function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-
-// ---------- language ----------
-function setLang(l) {
-  document.body.setAttribute('lang', l); document.documentElement.setAttribute('lang', l);
-  document.querySelectorAll('[data-en]').forEach(function (el) { var t = el.getAttribute('data-' + l); if (t !== null) el.textContent = t; });
-  document.querySelectorAll('[data-en-ph]').forEach(function (el) { el.placeholder = el.getAttribute('data-' + l + '-ph') || el.placeholder; });
-  store('lang', l);
-  $('langBtn').textContent = (l === 'en') ? 'తెలుగు' : 'English';
-  drawRows(); if (last) render(); if (lastCrash) renderCrash();
-}
-$('langBtn').onclick = function () { setLang(L() === 'en' ? 'te' : 'en'); };
 
 // ---------- tabs ----------
 document.querySelectorAll('.tab').forEach(function (b) {
@@ -329,5 +306,5 @@ $('crashCsv').onclick = function () {
 try { rows = JSON.parse(load('hi_rows') || '[]') || []; } catch (e) { rows = []; }
 if (!rows.length) rows = [{ date: '', type: 'sip', fund: '', amount: '', toFund: '' }];
 var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { drawMoney(); drawCrash(); }, 150); });
-setLang(load('lang') || 'en');
+drawRows();
 })();
