@@ -10,33 +10,37 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Telugu:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f7f4;--card:#fff;--ink:#12201a;--mute:#5d6b64;--line:#e2e6df;--green:#0b7a4b;--green2:#e6f4ec;--red:#b3261e;--red2:#fbeceb;--amber:#8a5a00;--amber2:#fdf3dc;--navy:#10243a}
+:root{--bg:#f6f7f4;--card:#fff;--ink:#12201a;--mute:#5d6b64;--line:#e2e6df;--green:#0b7a4b;--green2:#e6f4ec;--red:#b3261e;--red2:#fbeceb;--amber:#8a5a00;--amber2:#fdf3dc;--navy:#10243a;--blue:#1d5fa8}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter Tight',-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.5}
 body[lang="te"]{font-family:'Noto Sans Telugu','Inter Tight',-apple-system,Roboto,sans-serif}
-.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
 header{background:var(--navy);color:#fff;padding:14px 0}
 header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{font-weight:800;font-size:22px;letter-spacing:-.02em}
 .brand span{color:#5fe0a0}
 .pill{display:inline-block;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;margin-left:8px;vertical-align:middle}
 #langBtn{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;min-height:44px}
-.hero{padding:28px 0 8px}
+.hero{padding:26px 0 6px}
 .hero h1{font-size:clamp(26px,5vw,40px);line-height:1.12;letter-spacing:-.025em;margin:0 0 10px;font-weight:800}
-.hero p{color:var(--mute);margin:0;max-width:720px;font-size:17px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}
+.hero p{color:var(--mute);margin:0;max-width:760px;font-size:17px}
+.tabs{display:flex;gap:6px;margin:18px 0 0;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.tab{background:#fff;border:1px solid var(--line);border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;min-height:44px;color:var(--ink)}
+.tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
 .card h2{font-size:19px;margin:0 0 12px;letter-spacing:-.01em}
-.btn{display:inline-block;background:var(--green);color:#fff;border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+.card h3.s{font-size:15px;margin:18px 0 8px}
+.btn{display:inline-block;background:var(--green);color:#fff;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;cursor:pointer;min-height:44px}
 .btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:6px 10px;min-height:36px;font-size:14px}
 .btn:disabled{opacity:.5;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .howto{background:#eef5fb;border:1px solid #c5dcf0;border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:14px}
 .howto h3{margin:0 0 6px;font-size:15px;color:#0b4a7a}
 .howto .m{margin-top:8px}
 .tag{display:inline-block;background:#0b4a7a;color:#fff;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;margin-right:6px}
-pre{background:#0f1a14;color:#d7f5e3;border-radius:10px;padding:12px;overflow:auto;font:500 13px/1.5 'JetBrains Mono',monospace;margin:10px 0}
-.score{display:grid;grid-template-columns:minmax(200px,280px) 1fr;gap:18px;align-items:center}
-@media(max-width:640px){.score{grid-template-columns:1fr}}
+.score{display:grid;grid-template-columns:minmax(200px,270px) 1fr;gap:18px;align-items:start}
+@media(max-width:680px){.score{grid-template-columns:1fr}}
 .dial{text-align:center;border-radius:14px;padding:18px 10px;background:var(--green2)}
 .dial.bad{background:var(--red2)} .dial.mid{background:var(--amber2)}
 .dial .num{font:700 64px/1 'JetBrains Mono',monospace;letter-spacing:-.04em}
@@ -48,10 +52,11 @@ pre{background:#0f1a14;color:#d7f5e3;border-radius:10px;padding:12px;overflow:au
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .kpi b{display:block;font:700 18px/1.3 'JetBrains Mono',monospace}
-.kpi small{color:var(--mute);font-size:12.5px}
+.kpi small{color:var(--mute);font-size:12.5px;display:block}
 .neg{color:var(--red)} .pos{color:var(--green)}
 .tw{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14px;min-width:640px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+table.wide{min-width:680px}
 th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
 td.n,th.n{text-align:right;font-family:'JetBrains Mono',monospace;white-space:nowrap}
@@ -60,14 +65,34 @@ td.n,th.n{text-align:right;font-family:'JetBrains Mono',monospace;white-space:no
 .sub{color:var(--mute);font-size:12.5px}
 .note{color:var(--mute);font-size:14px}
 .err{background:var(--red2);color:var(--red);border-radius:10px;padding:10px 12px;margin-top:12px;font-weight:600}
-.flag{background:var(--amber2);color:var(--amber);border-radius:10px;padding:10px 12px;margin-top:12px;font-weight:600}
-#loading{display:none;margin-top:12px;font-weight:600;color:var(--mute)}
-#loading span{animation:b 1.2s infinite} #loading span:nth-child(2){animation-delay:.2s} #loading span:nth-child(3){animation-delay:.4s}
+.flag{background:var(--amber2);color:var(--amber);border-radius:10px;padding:10px 12px;margin-top:12px;font-weight:600;font-size:14px}
+.loading{display:none;margin-top:12px;font-weight:600;color:var(--mute)}
+.loading span{animation:b 1.2s infinite} .loading span:nth-child(2){animation-delay:.2s} .loading span:nth-child(3){animation-delay:.4s}
 @keyframes b{0%,80%,100%{opacity:.2}40%{opacity:1}}
 footer{color:var(--mute);font-size:13.5px;padding:22px 0 40px}
 footer a{color:var(--green)}
 ul.rules{margin:0;padding-left:20px} ul.rules li{margin-bottom:6px}
-input[type=file]{font:inherit;max-width:100%}
+input,select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:42px;background:#fff;color:var(--ink);max-width:100%}
+#rows input,#rows select{width:100%;min-width:92px}
+#rows td{padding:5px 4px;border:0}
+.hits div{padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
+.hits div:hover{background:var(--green2)}
+.hits b{font-family:'JetBrains Mono',monospace}
+.chart{position:relative;width:100%;height:300px;touch-action:pan-y}
+.chart canvas{width:100%;height:100%;display:block}
+.tip{position:absolute;top:6px;left:50px;background:rgba(16,36,58,.94);color:#fff;border-radius:8px;padding:6px 10px;font-size:12.5px;pointer-events:none;display:none;line-height:1.45;white-space:nowrap}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0 0}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.path{background:#fafbf9;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.path .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:8px}
+.path .g div small{display:block;color:var(--mute);font-size:12px}
+.path .g div b{font:700 14px 'JetBrains Mono',monospace}
+.rulegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.rulegrid label{font-size:13px;color:var(--mute);display:block}
+.rulegrid input,.rulegrid select{width:100%}
+details summary{cursor:pointer;font-weight:700;padding:6px 0}
+.pane{display:none} .pane.on{display:block}
+@media print{header,.tabs,.noprint,footer a{display:none!important}.card{break-inside:avoid;border-color:#bbb}body{background:#fff}}
 </style>
 </head>
 <body lang="en">
@@ -78,93 +103,193 @@ input[type=file]{font:inherit;max-width:100%}
 
 <div class="wrap">
   <section class="hero">
-    <h1 data-en="Every mutual fund decision you made, priced against simply holding." data-te="మీరు తీసుకున్న ప్రతి మ్యూచువల్ ఫండ్ నిర్ణయానికి, ఏమీ చేయకుండా ఉంచితే వచ్చే విలువతో పోల్చిన ధర.">Every mutual fund decision you made, priced against simply holding.</h1>
-    <p data-en="India's first open-source index that prices every sale, switch and stopped SIP in your history against leaving the money alone. Your file is read in this browser and stays on your device." data-te="మీ చరిత్రలోని ప్రతి అమ్మకం, స్విచ్, ఆపిన SIP ని డబ్బును అలాగే వదిలేస్తే వచ్చే విలువతో పోల్చి ధర కట్టే భారతదేశపు మొదటి ఓపెన్-సోర్స్ ఇండెక్స్. మీ ఫైల్ ఈ బ్రౌజర్‌లోనే చదవబడుతుంది, మీ పరికరంలోనే ఉంటుంది.">India's first open-source index that prices every sale, switch and stopped SIP in your history against leaving the money alone. Your file is read in this browser and stays on your device.</p>
+    <h1 data-en="Every mutual fund decision, priced against simply holding." data-te="ప్రతి మ్యూచువల్ ఫండ్ నిర్ణయానికి, ఏమీ చేయకుండా ఉంచితే వచ్చే విలువతో పోల్చిన ధర.">Every mutual fund decision, priced against simply holding.</h1>
+    <p data-en="India's first open-source index that prices every sale, switch and stopped SIP against leaving the money alone. Test your own history, or crash-test any fund in India on its real price record. Everything is calculated in this browser and stays on your device." data-te="ప్రతి అమ్మకం, స్విచ్, ఆపిన SIP ని డబ్బును అలాగే వదిలేస్తే వచ్చే విలువతో పోల్చి ధర కట్టే భారతదేశపు మొదటి ఓపెన్-సోర్స్ ఇండెక్స్. మీ సొంత చరిత్రను పరీక్షించండి, లేదా భారతదేశంలోని ఏ ఫండ్‌నైనా దాని నిజమైన ధరల రికార్డుపై క్రాష్-టెస్ట్ చేయండి. అన్ని లెక్కలు ఈ బ్రౌజర్‌లోనే జరుగుతాయి, మీ పరికరంలోనే ఉంటాయి.">India's first open-source index that prices every sale, switch and stopped SIP against leaving the money alone. Test your own history, or crash-test any fund in India on its real price record. Everything is calculated in this browser and stays on your device.</p>
   </section>
 
-  <section class="card">
-    <h2 data-en="Run it" data-te="ప్రారంభించండి">Run it</h2>
-    <div class="howto">
-      <h3 data-en="How to use HoldIndex" data-te="HoldIndex ఎలా వాడాలి">How to use HoldIndex</h3>
-      <span data-en="Start with the sample to see a full report. For your own history, make a CSV file with one row per transaction and upload it below. Prices are fetched for each fund's AMFI scheme code." data-te="పూర్తి రిపోర్ట్ చూడటానికి ముందు నమూనాతో ప్రారంభించండి. మీ సొంత చరిత్ర కోసం, ప్రతి లావాదేవీకి ఒక వరుస ఉన్న CSV ఫైల్ తయారు చేసి కింద అప్‌లోడ్ చేయండి. ప్రతి ఫండ్ యొక్క AMFI స్కీమ్ కోడ్‌తో ధరలు తీసుకోబడతాయి.">Start with the sample to see a full report. For your own history, make a CSV file with one row per transaction and upload it below. Prices are fetched for each fund's AMFI scheme code.</span>
-      <div class="m"><span class="tag">TIP</span><span data-en="In the fund column use the AMFI scheme code (a number such as 120503), exactly as printed on your account statement. A fund name in that column will stop the price lookup." data-te="ఫండ్ కాలమ్‌లో AMFI స్కీమ్ కోడ్ (120503 వంటి సంఖ్య) మీ స్టేట్‌మెంట్‌లో ఉన్నట్లే రాయండి. ఆ కాలమ్‌లో ఫండ్ పేరు రాస్తే ధరలు దొరకవు.">In the fund column use the AMFI scheme code (a number such as 120503), exactly as printed on your account statement. A fund name in that column will stop the price lookup.</span></div>
-    </div>
-    <div class="row">
-      <button class="btn" id="sampleBtn" data-en="See the sample report" data-te="నమూనా రిపోర్ట్ చూడండి">See the sample report</button>
-      <button class="btn alt" id="tplBtn" data-en="Download CSV template" data-te="CSV టెంప్లేట్ డౌన్‌లోడ్">Download CSV template</button>
-    </div>
-    <div style="margin-top:14px">
-      <label for="q" style="font-weight:700;display:block;margin-bottom:6px" data-en="Find a fund's scheme code" data-te="ఫండ్ స్కీమ్ కోడ్ వెతకండి">Find a fund's scheme code</label>
-      <div class="row"><input id="q" type="search" data-en-ph="Type a fund name, e.g. flexi cap direct growth" data-te-ph="ఫండ్ పేరు టైప్ చేయండి" placeholder="Type a fund name, e.g. flexi cap direct growth" style="flex:1;min-width:220px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font:inherit">
-      <button class="btn alt" id="qBtn" data-en="Search" data-te="వెతకండి">Search</button></div>
-      <div id="qOut" class="note" style="margin-top:8px"></div>
-    </div>
-    <div style="margin-top:14px">
-      <label for="file" style="font-weight:700;display:block;margin-bottom:6px" data-en="Upload your transaction CSV" data-te="మీ లావాదేవీల CSV అప్‌లోడ్ చేయండి">Upload your transaction CSV</label>
-      <input type="file" id="file" accept=".csv,text/csv">
-    </div>
-<pre>date,type,fund,amount,to_fund
-05-02-2019,SIP,120503,10000,
-25-03-2020,SWITCH,120503,80000,122639
-20-06-2022,SELL,120503,150000,
-10-08-2023,BUY,120503,50000,</pre>
-    <div class="note" data-en="Types: SIP, BUY, SELL, SWITCH. Dates: DD-MM-YYYY or YYYY-MM-DD." data-te="రకాలు: SIP, BUY, SELL, SWITCH. తేదీలు: DD-MM-YYYY లేదా YYYY-MM-DD.">Types: SIP, BUY, SELL, SWITCH. Dates: DD-MM-YYYY or YYYY-MM-DD.</div>
-    <div id="loading"><b data-en="Loading" data-te="లోడ్ అవుతోంది">Loading</b><span>.</span><span>.</span><span>.</span></div>
-    <div id="err" class="err" style="display:none"></div>
-  </section>
+  <nav class="tabs noprint">
+    <button class="tab on" data-pane="mine" data-en="My decisions" data-te="నా నిర్ణయాలు">My decisions</button>
+    <button class="tab" data-pane="crash" data-en="Crash-test a fund" data-te="ఫండ్ క్రాష్-టెస్ట్">Crash-test a fund</button>
+    <button class="tab" data-pane="method" data-en="How it is priced" data-te="ధర ఎలా కడతారు">How it is priced</button>
+  </nav>
 
-  <div id="report" style="display:none">
-    <section class="card">
-      <h2 id="repTitle"></h2>
-      <div class="score">
-        <div class="dial" id="dial">
-          <div class="of" data-en="Hold Index" data-te="హోల్డ్ ఇండెక్స్">Hold Index</div>
-          <div class="num" id="hi">–</div>
-          <div class="of" data-en="100 = same as simply holding" data-te="100 = ఏమీ చేయకుండా ఉంచినట్లే">100 = same as simply holding</div>
-          <div class="bar"><i id="hibar" style="width:0"></i></div>
-          <div class="cap" id="hicap"></div>
-        </div>
-        <div>
-          <div class="kpis" id="kpis"></div>
-          <div id="freq" class="flag" style="display:none"></div>
-          <div id="warn" class="flag" style="display:none"></div>
-        </div>
+  <!-- ===================== MY DECISIONS ===================== -->
+  <div class="pane on" id="pane-mine">
+    <section class="card noprint">
+      <h2 data-en="Your transaction history" data-te="మీ లావాదేవీల చరిత్ర">Your transaction history</h2>
+      <div class="howto">
+        <h3 data-en="How to enter your history" data-te="మీ చరిత్రను ఎలా నమోదు చేయాలి">How to enter your history</h3>
+        <span data-en="Press “See the sample report” first to see what you will get. Then add one row for every purchase, SIP instalment, sale and switch from your account statement, and press “Price my decisions”. Your rows are saved on this device only." data-te="ముందు “నమూనా రిపోర్ట్ చూడండి” నొక్కి మీకు ఏమి వస్తుందో చూడండి. తర్వాత మీ అకౌంట్ స్టేట్‌మెంట్‌లోని ప్రతి కొనుగోలు, SIP వాయిదా, అమ్మకం, స్విచ్‌కు ఒక వరుస చేర్చి “నా నిర్ణయాలకు ధర కట్టు” నొక్కండి. మీ వరుసలు ఈ పరికరంలో మాత్రమే సేవ్ అవుతాయి.">Press “See the sample report” first to see what you will get. Then add one row for every purchase, SIP instalment, sale and switch from your account statement, and press “Price my decisions”. Your rows are saved on this device only.</span>
+        <div class="m"><span class="tag">TIP</span><span data-en="Tap a fund box, type part of the fund's name in the search below, and tap the right plan. Pick the Growth plan you actually hold (Direct or Regular); payout plans are under-valued." data-te="ఫండ్ బాక్స్‌ను నొక్కి, కింద ఉన్న సెర్చ్‌లో ఫండ్ పేరులో కొంత భాగం టైప్ చేసి, సరైన ప్లాన్‌ను నొక్కండి. మీ దగ్గర ఉన్న గ్రోత్ ప్లాన్ (డైరెక్ట్ లేదా రెగ్యులర్) ఎంచుకోండి; పేఅవుట్ ప్లాన్‌ల విలువ తక్కువగా లెక్కించబడుతుంది.">Tap a fund box, type part of the fund's name in the search below, and tap the right plan. Pick the Growth plan you actually hold (Direct or Regular); payout plans are under-valued.</span></div>
       </div>
+      <div class="row">
+        <button class="btn" id="sampleBtn" data-en="See the sample report" data-te="నమూనా రిపోర్ట్ చూడండి">See the sample report</button>
+      </div>
+      <h3 class="s" data-en="Find a fund" data-te="ఫండ్ వెతకండి">Find a fund</h3>
+      <div class="row"><input id="q1" type="search" style="flex:1;min-width:220px" data-en-ph="Type a fund name, e.g. flexi cap direct growth" data-te-ph="ఫండ్ పేరు టైప్ చేయండి" placeholder="Type a fund name, e.g. flexi cap direct growth"><button class="btn alt" id="q1Btn" data-en="Search" data-te="వెతకండి">Search</button></div>
+      <div id="q1Out" class="hits note" style="margin-top:6px;max-height:230px;overflow:auto"></div>
+      <h3 class="s" data-en="Transactions" data-te="లావాదేవీలు">Transactions</h3>
+      <div class="tw"><table style="min-width:640px"><thead><tr>
+        <th data-en="Date" data-te="తేదీ">Date</th><th data-en="Type" data-te="రకం">Type</th><th data-en="Fund (scheme code)" data-te="ఫండ్ (స్కీమ్ కోడ్)">Fund (scheme code)</th><th data-en="Amount ₹" data-te="మొత్తం ₹">Amount ₹</th><th data-en="Switch to (code)" data-te="స్విచ్ ఫండ్ (కోడ్)">Switch to (code)</th><th></th>
+      </tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn alt sm" id="addRow" data-en="+ Add row" data-te="+ వరుస చేర్చు">+ Add row</button>
+        <button class="btn alt sm" id="addSip" data-en="+ Add a monthly SIP run" data-te="+ నెలవారీ SIP వరుస చేర్చు">+ Add a monthly SIP run</button>
+        <button class="btn alt sm" id="clearRows" data-en="Clear all" data-te="అన్నీ తొలగించు">Clear all</button>
+        <label class="btn alt sm" style="cursor:pointer"><span data-en="Import CSV" data-te="CSV దిగుమతి">Import CSV</span><input type="file" id="file" accept=".csv,text/csv" style="display:none"></label>
+        <button class="btn alt sm" id="saveCsv" data-en="Save as CSV" data-te="CSV గా సేవ్">Save as CSV</button>
+      </div>
+      <div id="sipBox" class="path" style="display:none">
+        <div class="rulegrid">
+          <div><label data-en="Fund (scheme code)" data-te="ఫండ్ (స్కీమ్ కోడ్)">Fund (scheme code)</label><input id="sipFund" class="fundbox"></div>
+          <div><label data-en="Monthly amount ₹" data-te="నెలవారీ మొత్తం ₹">Monthly amount ₹</label><input id="sipAmt" type="number" value="10000"></div>
+          <div><label data-en="First instalment" data-te="మొదటి వాయిదా">First instalment</label><input id="sipFrom" type="date"></div>
+          <div><label data-en="Last instalment" data-te="చివరి వాయిదా">Last instalment</label><input id="sipTo" type="date"></div>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn sm" id="sipGo" data-en="Add these instalments" data-te="ఈ వాయిదాలు చేర్చు">Add these instalments</button></div>
+      </div>
+      <details style="margin-top:12px"><summary data-en="Change the rules" data-te="నియమాలు మార్చండి">Change the rules</summary>
+        <div class="rulegrid" style="margin-top:8px">
+          <div><label data-en="“After a fall”: NAV below 1-year high by (%)" data-te="“పతనం తర్వాత”: 1-సంవత్సర గరిష్ఠం కంటే NAV తక్కువ (%)">“After a fall”: NAV below 1-year high by (%)</label><input id="rFall" type="number" value="10" min="1" max="90"></div>
+          <div><label data-en="“Came back”: purchase within (days of a sale)" data-te="“తిరిగి కొన్నారు”: అమ్మిన తర్వాత ఇన్ని రోజుల్లో">“Came back”: purchase within (days of a sale)</label><input id="rBack" type="number" value="365" min="1" max="1500"></div>
+          <div><label data-en="“SIP stopped”: gap longer than (days)" data-te="“SIP ఆపారు”: ఇంతకంటే ఎక్కువ విరామం (రోజులు)">“SIP stopped”: gap longer than (days)</label><input id="rGap" type="number" value="75" min="35" max="400"></div>
+          <div><label data-en="“Strong run”: fund up over a year by (%)" data-te="“బాగా పెరిగింది”: సంవత్సరంలో ఫండ్ పెరుగుదల (%)">“Strong run”: fund up over a year by (%)</label><input id="rRun" type="number" value="25" min="1" max="300"></div>
+        </div>
+      </details>
+      <div class="row" style="margin-top:14px"><button class="btn" id="runBtn" data-en="Price my decisions" data-te="నా నిర్ణయాలకు ధర కట్టు">Price my decisions</button></div>
+      <div class="loading" id="load1"><b data-en="Loading" data-te="లోడ్ అవుతోంది">Loading</b><span>.</span><span>.</span><span>.</span></div>
+      <div id="err1" class="err" style="display:none"></div>
     </section>
 
-    <section class="card">
-      <h2 data-en="The ledger: one row per decision" data-te="లెడ్జర్: ప్రతి నిర్ణయానికి ఒక వరుస">The ledger: one row per decision</h2>
-      <div class="tw"><table><thead><tr>
-        <th data-en="Date" data-te="తేదీ">Date</th>
-        <th data-en="Decision" data-te="నిర్ణయం">Decision</th>
-        <th class="n" data-en="Amount" data-te="మొత్తం">Amount</th>
-        <th class="n" data-en="If left alone" data-te="అలాగే వదిలేస్తే">If left alone</th>
-        <th class="n" data-en="What you have" data-te="మీ దగ్గర ఉన్నది">What you have</th>
-        <th class="n" data-en="Difference" data-te="తేడా">Difference</th>
-      </tr></thead><tbody id="ledger"></tbody></table></div>
-      <div class="row" style="margin-top:12px"><button class="btn alt" id="csvBtn" data-en="Download ledger (CSV)" data-te="లెడ్జర్ డౌన్‌లోడ్ (CSV)">Download ledger (CSV)</button></div>
-    </section>
+    <div id="report" style="display:none">
+      <section class="card">
+        <h2 id="repTitle"></h2>
+        <div class="score">
+          <div class="dial" id="dial">
+            <div class="of" data-en="Hold Index" data-te="హోల్డ్ ఇండెక్స్">Hold Index</div>
+            <div class="num" id="hi">–</div>
+            <div class="of" data-en="100 = same as simply holding" data-te="100 = ఏమీ చేయకుండా ఉంచినట్లే">100 = same as simply holding</div>
+            <div class="bar"><i id="hibar" style="width:0"></i></div>
+            <div class="cap" id="hicap"></div>
+          </div>
+          <div>
+            <div class="kpis" id="kpis"></div>
+            <div id="freq" class="flag" style="display:none"></div>
+            <div id="warn" class="flag" style="display:none"></div>
+          </div>
+        </div>
+      </section>
 
-    <section class="card">
-      <h2 data-en="Habit summary" data-te="అలవాట్ల సారాంశం">Habit summary</h2>
-      <div class="tw"><table style="min-width:420px"><thead><tr>
-        <th data-en="Habit" data-te="అలవాటు">Habit</th><th class="n" data-en="Times" data-te="సార్లు">Times</th><th class="n" data-en="Total difference" data-te="మొత్తం తేడా">Total difference</th>
-      </tr></thead><tbody id="habits"></tbody></table></div>
-    </section>
+      <section class="card">
+        <h2 data-en="Your money through time" data-te="కాలక్రమంలో మీ డబ్బు">Your money through time</h2>
+        <div class="chart" id="c1"><canvas></canvas><div class="tip"></div></div>
+        <div class="legend"><span><i style="background:#0b7a4b"></i><span data-en="Had every priced decision been left alone" data-te="ప్రతి నిర్ణయాన్ని అలాగే వదిలేస్తే">Had every priced decision been left alone</span></span><span><i style="background:#10243a"></i><span data-en="What actually happened" data-te="నిజంగా జరిగింది">What actually happened</span></span></div>
+        <div class="note" style="margin-top:6px" data-en="Touch or move across the chart to read the two values on any date." data-te="ఏ తేదీకైనా రెండు విలువలు చూడటానికి చార్ట్‌పై తాకండి లేదా కదపండి.">Touch or move across the chart to read the two values on any date.</div>
+      </section>
+
+      <section class="card">
+        <h2 data-en="The ledger: one row per decision" data-te="లెడ్జర్: ప్రతి నిర్ణయానికి ఒక వరుస">The ledger: one row per decision</h2>
+        <div class="tw"><table class="wide"><thead><tr>
+          <th data-en="Date" data-te="తేదీ">Date</th>
+          <th data-en="Decision" data-te="నిర్ణయం">Decision</th>
+          <th class="n" data-en="Amount" data-te="మొత్తం">Amount</th>
+          <th class="n" data-en="If left alone" data-te="అలాగే వదిలేస్తే">If left alone</th>
+          <th class="n" data-en="What you have" data-te="మీ దగ్గర ఉన్నది">What you have</th>
+          <th class="n" data-en="Difference" data-te="తేడా">Difference</th>
+        </tr></thead><tbody id="ledger"></tbody></table></div>
+        <div class="row noprint" style="margin-top:12px">
+          <button class="btn alt" id="csvBtn" data-en="Download ledger (CSV)" data-te="లెడ్జర్ డౌన్‌లోడ్ (CSV)">Download ledger (CSV)</button>
+          <button class="btn alt" id="printBtn" data-en="Print or save as PDF" data-te="ప్రింట్ లేదా PDF గా సేవ్">Print or save as PDF</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 data-en="Where the bill came from" data-te="బిల్లు ఎక్కడి నుంచి వచ్చింది">Where the bill came from</h2>
+        <h3 class="s" data-en="By habit" data-te="అలవాటు వారీగా">By habit</h3>
+        <table><thead><tr><th data-en="Habit" data-te="అలవాటు">Habit</th><th class="n" data-en="Times" data-te="సార్లు">Times</th><th class="n" data-en="Total difference" data-te="మొత్తం తేడా">Total difference</th></tr></thead><tbody id="habits"></tbody></table>
+        <h3 class="s" data-en="By fund" data-te="ఫండ్ వారీగా">By fund</h3>
+        <table><thead><tr><th data-en="Fund" data-te="ఫండ్">Fund</th><th class="n" data-en="Times" data-te="సార్లు">Times</th><th class="n" data-en="Total difference" data-te="మొత్తం తేడా">Total difference</th></tr></thead><tbody id="byFund"></tbody></table>
+        <h3 class="s" data-en="By year of the decision" data-te="నిర్ణయం తీసుకున్న సంవత్సరం వారీగా">By year of the decision</h3>
+        <table><thead><tr><th data-en="Year" data-te="సంవత్సరం">Year</th><th class="n" data-en="Times" data-te="సార్లు">Times</th><th class="n" data-en="Total difference" data-te="మొత్తం తేడా">Total difference</th></tr></thead><tbody id="byYear"></tbody></table>
+      </section>
+    </div>
   </div>
 
-  <section class="card">
-    <h2 data-en="How each decision is priced" data-te="ప్రతి నిర్ణయానికి ధర ఎలా కడతారు">How each decision is priced</h2>
-    <ul class="rules">
-      <li data-en="Switch: the units you sold, valued today in the old fund, against the units you bought, valued today in the new fund." data-te="స్విచ్: మీరు అమ్మిన యూనిట్లను పాత ఫండ్‌లో నేటి విలువతో, కొన్న యూనిట్లను కొత్త ఫండ్‌లో నేటి విలువతో పోలుస్తారు.">Switch: the units you sold, valued today in the old fund, against the units you bought, valued today in the new fund.</li>
-      <li data-en="Sale followed by a lump-sum purchase within 365 days: the units sold, valued today, against the units bought back, valued today." data-te="అమ్మిన 365 రోజుల్లోపు తిరిగి ఒకేసారి కొనుగోలు: అమ్మిన యూనిట్ల నేటి విలువను, తిరిగి కొన్న యూనిట్ల నేటి విలువతో పోలుస్తారు.">Sale followed by a lump-sum purchase within 365 days: the units sold, valued today, against the units bought back, valued today.</li>
-      <li data-en="Stopped SIP (a gap of more than 75 days): the missed instalments, bought on their due dates and valued today, against the cash kept." data-te="ఆపిన SIP (75 రోజులకు మించి విరామం): తప్పిన వాయిదాలను వాటి తేదీల్లో కొని నేటి విలువ కట్టి, మీ దగ్గర ఉంచుకున్న నగదుతో పోలుస్తారు.">Stopped SIP (a gap of more than 75 days): the missed instalments, bought on their due dates and valued today, against the cash kept.</li>
-      <li data-en="Sale with no purchase after it: shown as money taken out and left out of the bill, because the software cannot know whether you needed the money." data-te="తర్వాత కొనుగోలు లేని అమ్మకం: తీసుకున్న డబ్బుగా చూపిస్తారు, బిల్లులో కలపరు; ఆ డబ్బు మీకు అవసరమా కాదా అన్నది సాఫ్ట్‌వేర్‌కు తెలియదు.">Sale with no purchase after it: shown as money taken out and left out of the bill, because the software cannot know whether you needed the money.</li>
-      <li data-en="Lump sum after the fund rose 25% or more in a year: flagged only, with no price." data-te="ఫండ్ ఒక సంవత్సరంలో 25% లేదా అంతకంటే ఎక్కువ పెరిగిన తర్వాత ఒకేసారి పెట్టుబడి: గుర్తు మాత్రమే, ధర లేదు.">Lump sum after the fund rose 25% or more in a year: flagged only, with no price.</li>
-      <li data-en="Hold Index = 100 × (what you have from the priced decisions) ÷ (what leaving them alone would have given). The behaviour bill is the same gap in rupees." data-te="హోల్డ్ ఇండెక్స్ = 100 × (ధర కట్టిన నిర్ణయాల వల్ల మీ దగ్గర ఉన్నది) ÷ (అలాగే వదిలేస్తే వచ్చేది). ప్రవర్తన బిల్లు అంటే అదే తేడా రూపాయల్లో.">Hold Index = 100 × (what you have from the priced decisions) ÷ (what leaving them alone would have given). The behaviour bill is the same gap in rupees.</li>
-    </ul>
-    <p class="note" style="margin-bottom:0" data-en="HoldIndex describes the past only. It gives no recommendation to buy, sell, switch or hold, and it is not investment advice. A decision that cost money in hindsight may still have been right for your needs at the time." data-te="HoldIndex గతాన్ని మాత్రమే వివరిస్తుంది. కొనమని, అమ్మమని, స్విచ్ చేయమని లేదా ఉంచమని ఎలాంటి సిఫార్సు ఇవ్వదు; ఇది పెట్టుబడి సలహా కాదు. వెనక్కి చూస్తే నష్టంగా కనిపించే నిర్ణయం ఆ సమయంలో మీ అవసరాలకు సరైనదే కావచ్చు.">HoldIndex describes the past only. It gives no recommendation to buy, sell, switch or hold, and it is not investment advice. A decision that cost money in hindsight may still have been right for your needs at the time.</p>
-  </section>
+  <!-- ===================== CRASH TEST ===================== -->
+  <div class="pane" id="pane-crash">
+    <section class="card noprint">
+      <h2 data-en="Crash-test any fund on its real history" data-te="ఏ ఫండ్‌నైనా దాని నిజమైన చరిత్రపై క్రాష్-టెస్ట్ చేయండి">Crash-test any fund on its real history</h2>
+      <div class="howto">
+        <h3 data-en="How the crash test works" data-te="క్రాష్ టెస్ట్ ఎలా పని చేస్తుంది">How the crash test works</h3>
+        <span data-en="Pick a fund. HoldIndex finds every fall in its price record and prices two reactions against simply holding: selling on the day the fall crossed your line and coming back months later, and stopping a monthly SIP. It needs no statement and no login." data-te="ఒక ఫండ్ ఎంచుకోండి. HoldIndex దాని ధరల రికార్డులోని ప్రతి పతనాన్ని కనుగొని, రెండు ప్రతిస్పందనలకు హోల్డింగ్‌తో పోల్చి ధర కడుతుంది: పతనం మీ గీత దాటిన రోజున అమ్మి కొన్ని నెలల తర్వాత తిరిగి రావడం, మరియు నెలవారీ SIP ఆపడం. స్టేట్‌మెంట్ లేదా లాగిన్ అవసరం లేదు.">Pick a fund. HoldIndex finds every fall in its price record and prices two reactions against simply holding: selling on the day the fall crossed your line and coming back months later, and stopping a monthly SIP. It needs no statement and no login.</span>
+        <div class="m"><span class="tag">TIP</span><span data-en="Choose a Growth plan with a long record. A fund launched last year has seen few falls, so its table will be short." data-te="ఎక్కువ కాలం రికార్డు ఉన్న గ్రోత్ ప్లాన్ ఎంచుకోండి. గత సంవత్సరం మొదలైన ఫండ్ కొన్ని పతనాలే చూసింది, కాబట్టి దాని పట్టిక చిన్నదిగా ఉంటుంది.">Choose a Growth plan with a long record. A fund launched last year has seen few falls, so its table will be short.</span></div>
+      </div>
+      <div class="row"><input id="q2" type="search" style="flex:1;min-width:220px" data-en-ph="Type a fund name, e.g. nifty 50 index direct growth" data-te-ph="ఫండ్ పేరు టైప్ చేయండి" placeholder="Type a fund name, e.g. nifty 50 index direct growth"><button class="btn alt" id="q2Btn" data-en="Search" data-te="వెతకండి">Search</button></div>
+      <div id="q2Out" class="hits note" style="margin-top:6px;max-height:230px;overflow:auto"></div>
+      <div class="rulegrid" style="margin-top:12px">
+        <div><label data-en="Fund (scheme code)" data-te="ఫండ్ (స్కీమ్ కోడ్)">Fund (scheme code)</label><input id="cFund" class="fundbox"></div>
+        <div><label data-en="A fall is a drop from the peak of (%)" data-te="గరిష్ఠం నుంచి ఇంత తగ్గితే పతనం (%)">A fall is a drop from the peak of (%)</label><select id="cFall"><option>10</option><option selected>15</option><option>20</option><option>30</option></select></div>
+        <div><label data-en="Lump sum sold ₹" data-te="అమ్మిన మొత్తం ₹">Lump sum sold ₹</label><input id="cLump" type="number" value="100000"></div>
+        <div><label data-en="Monthly SIP stopped ₹" data-te="ఆపిన నెలవారీ SIP ₹">Monthly SIP stopped ₹</label><input id="cSip" type="number" value="10000"></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="crashBtn" data-en="Run the crash test" data-te="క్రాష్ టెస్ట్ నడపండి">Run the crash test</button>
+        <button class="btn alt" id="crashSample" data-en="Try it on the sample fund" data-te="నమూనా ఫండ్‌పై ప్రయత్నించండి">Try it on the sample fund</button>
+      </div>
+      <div class="loading" id="load2"><b data-en="Loading" data-te="లోడ్ అవుతోంది">Loading</b><span>.</span><span>.</span><span>.</span></div>
+      <div id="err2" class="err" style="display:none"></div>
+    </section>
+    <div id="crashRep" style="display:none">
+      <section class="card">
+        <h2 id="crashTitle"></h2>
+        <div class="kpis" id="crashKpis"></div>
+        <div id="crashWarn" class="flag" style="display:none"></div>
+      </section>
+      <section class="card">
+        <h2 data-en="Price record with every fall marked" data-te="ప్రతి పతనం గుర్తించిన ధరల రికార్డు">Price record with every fall marked</h2>
+        <div class="chart" id="c2"><canvas></canvas><div class="tip"></div></div>
+        <div class="legend"><span><i style="background:#10243a"></i>NAV</span><span><i style="background:#f3c9c5;height:10px"></i><span data-en="From the day the fall crossed the line until the old peak was regained" data-te="పతనం గీత దాటిన రోజు నుంచి పాత గరిష్ఠం తిరిగి చేరే వరకు">From the day the fall crossed the line until the old peak was regained</span></span></div>
+      </section>
+      <section class="card">
+        <h2 data-en="Every fall, and what reacting to it cost" data-te="ప్రతి పతనం, దానికి స్పందించడం వల్ల అయిన ఖర్చు">Every fall, and what reacting to it cost</h2>
+        <div class="tw"><table class="wide"><thead><tr>
+          <th data-en="Fall crossed the line" data-te="పతనం గీత దాటింది">Fall crossed the line</th>
+          <th class="n" data-en="Deepest" data-te="అత్యధిక పతనం">Deepest</th>
+          <th data-en="Back at old peak" data-te="పాత గరిష్ఠానికి తిరిగి">Back at old peak</th>
+          <th class="n" data-en="Sold, back in 6 months" data-te="అమ్మి, 6 నెలల్లో తిరిగి">Sold, back in 6 months</th>
+          <th class="n" data-en="Sold, back in 12 months" data-te="అమ్మి, 12 నెలల్లో తిరిగి">Sold, back in 12 months</th>
+          <th class="n" data-en="SIP stopped 12 months" data-te="SIP 12 నెలలు ఆపితే">SIP stopped 12 months</th>
+        </tr></thead><tbody id="crashRows"></tbody></table></div>
+        <p class="note" data-en="Each rupee figure is the difference today against simply holding: minus means the reaction cost money." data-te="ప్రతి రూపాయి సంఖ్య హోల్డింగ్‌తో పోల్చిన నేటి తేడా: మైనస్ అంటే ఆ స్పందన వల్ల డబ్బు తగ్గింది.">Each rupee figure is the difference today against simply holding: minus means the reaction cost money.</p>
+        <div class="row noprint"><button class="btn alt" id="crashCsv" data-en="Download table (CSV)" data-te="పట్టిక డౌన్‌లోడ్ (CSV)">Download table (CSV)</button><button class="btn alt" id="print2" data-en="Print or save as PDF" data-te="ప్రింట్ లేదా PDF గా సేవ్">Print or save as PDF</button></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===================== METHOD ===================== -->
+  <div class="pane" id="pane-method">
+    <section class="card">
+      <h2 data-en="How each decision is priced" data-te="ప్రతి నిర్ణయానికి ధర ఎలా కడతారు">How each decision is priced</h2>
+      <ul class="rules">
+        <li data-en="Switch: the units you sold, valued today in the old fund, against the units you bought, valued today in the new fund." data-te="స్విచ్: మీరు అమ్మిన యూనిట్లను పాత ఫండ్‌లో నేటి విలువతో, కొన్న యూనిట్లను కొత్త ఫండ్‌లో నేటి విలువతో పోలుస్తారు.">Switch: the units you sold, valued today in the old fund, against the units you bought, valued today in the new fund.</li>
+        <li data-en="Sale followed by a lump-sum purchase within 365 days: the units sold, valued today, against the units bought back, valued today." data-te="అమ్మిన 365 రోజుల్లోపు తిరిగి ఒకేసారి కొనుగోలు: అమ్మిన యూనిట్ల నేటి విలువను, తిరిగి కొన్న యూనిట్ల నేటి విలువతో పోలుస్తారు.">Sale followed by a lump-sum purchase within 365 days: the units sold, valued today, against the units bought back, valued today.</li>
+        <li data-en="Stopped SIP (a gap of more than 75 days): the missed instalments, bought on their due dates and valued today, against the cash kept. A SIP that never restarted is priced for its first 12 missed instalments." data-te="ఆపిన SIP (75 రోజులకు మించి విరామం): తప్పిన వాయిదాలను వాటి తేదీల్లో కొని నేటి విలువ కట్టి, మీ దగ్గర ఉంచుకున్న నగదుతో పోలుస్తారు. తిరిగి మొదలుకాని SIP కి మొదటి 12 తప్పిన వాయిదాలకు ధర కడతారు.">Stopped SIP (a gap of more than 75 days): the missed instalments, bought on their due dates and valued today, against the cash kept. A SIP that never restarted is priced for its first 12 missed instalments.</li>
+        <li data-en="Sale with no purchase after it: shown as money taken out and left out of the bill, because the software cannot know whether you needed the money." data-te="తర్వాత కొనుగోలు లేని అమ్మకం: తీసుకున్న డబ్బుగా చూపిస్తారు, బిల్లులో కలపరు; ఆ డబ్బు మీకు అవసరమా కాదా అన్నది సాఫ్ట్‌వేర్‌కు తెలియదు.">Sale with no purchase after it: shown as money taken out and left out of the bill, because the software cannot know whether you needed the money.</li>
+        <li data-en="Lump sum after the fund rose 25% or more in a year: flagged only, with no price." data-te="ఫండ్ ఒక సంవత్సరంలో 25% లేదా అంతకంటే ఎక్కువ పెరిగిన తర్వాత ఒకేసారి పెట్టుబడి: గుర్తు మాత్రమే, ధర లేదు.">Lump sum after the fund rose 25% or more in a year: flagged only, with no price.</li>
+        <li data-en="Hold Index = 100 × (what you have from the priced decisions) ÷ (what leaving them alone would have given). The behaviour bill is the same gap in rupees." data-te="హోల్డ్ ఇండెక్స్ = 100 × (ధర కట్టిన నిర్ణయాల వల్ల మీ దగ్గర ఉన్నది) ÷ (అలాగే వదిలేస్తే వచ్చేది). ప్రవర్తన బిల్లు అంటే అదే తేడా రూపాయల్లో.">Hold Index = 100 × (what you have from the priced decisions) ÷ (what leaving them alone would have given). The behaviour bill is the same gap in rupees.</li>
+        <li data-en="The path of a decision: its difference is recalculated for every month since it was made, so you can see how long it looked right before it turned." data-te="నిర్ణయం యొక్క మార్గం: నిర్ణయం తీసుకున్నప్పటి నుంచి ప్రతి నెలకు తేడా మళ్లీ లెక్కిస్తారు; అది మారే ముందు ఎంతకాలం సరైనదిగా కనిపించిందో చూడవచ్చు.">The path of a decision: its difference is recalculated for every month since it was made, so you can see how long it looked right before it turned.</li>
+        <li data-en="Crash test: a fall starts on the first day the NAV is your chosen percentage below its peak and ends when the old peak is regained. Each reaction is valued today against simply holding." data-te="క్రాష్ టెస్ట్: NAV దాని గరిష్ఠం కంటే మీరు ఎంచుకున్న శాతం తగ్గిన మొదటి రోజున పతనం మొదలవుతుంది, పాత గరిష్ఠం తిరిగి చేరినప్పుడు ముగుస్తుంది. ప్రతి స్పందనకు హోల్డింగ్‌తో పోల్చి నేటి విలువ కడతారు.">Crash test: a fall starts on the first day the NAV is your chosen percentage below its peak and ends when the old peak is regained. Each reaction is valued today against simply holding.</li>
+      </ul>
+      <h3 class="s" data-en="Limits" data-te="పరిమితులు">Limits</h3>
+      <ul class="rules">
+        <li data-en="Exit loads, stamp duty and tax are left out, so the true cost of a switch or sale is somewhat higher than shown." data-te="ఎగ్జిట్ లోడ్, స్టాంప్ డ్యూటీ, పన్ను కలపలేదు; కాబట్టి స్విచ్ లేదా అమ్మకం యొక్క నిజమైన ఖర్చు చూపిన దానికంటే కొంత ఎక్కువ.">Exit loads, stamp duty and tax are left out, so the true cost of a switch or sale is somewhat higher than shown.</li>
+        <li data-en="Growth plans are priced correctly. Payout (IDCW) plans are under-valued, because their NAV drops at each payout." data-te="గ్రోత్ ప్లాన్‌లకు ధర సరిగ్గా ఉంటుంది. పేఅవుట్ (IDCW) ప్లాన్‌ల విలువ తక్కువగా లెక్కించబడుతుంది, ఎందుకంటే ప్రతి పేఅవుట్‌కు వాటి NAV తగ్గుతుంది.">Growth plans are priced correctly. Payout (IDCW) plans are under-valued, because their NAV drops at each payout.</li>
+        <li data-en="Each decision is priced as if its result was then held to the valuation date." data-te="ప్రతి నిర్ణయం ఫలితాన్ని విలువ కట్టే తేదీ వరకు ఉంచినట్లుగా ధర కడతారు.">Each decision is priced as if its result was then held to the valuation date.</li>
+        <li data-en="Prices come from the free mfapi.in service, which republishes the daily NAVs declared through AMFI." data-te="ధరలు ఉచిత mfapi.in సేవ నుంచి వస్తాయి; ఇది AMFI ద్వారా ప్రకటించిన రోజువారీ NAV లను తిరిగి ప్రచురిస్తుంది.">Prices come from the free mfapi.in service, which republishes the daily NAVs declared through AMFI.</li>
+      </ul>
+      <p class="note" style="margin-bottom:0" data-en="HoldIndex describes the past only. It gives no recommendation to buy, sell, switch or hold, and it is not investment advice. A decision that cost money in hindsight may still have been right for your needs at the time. Past falls and recoveries say nothing certain about future ones." data-te="HoldIndex గతాన్ని మాత్రమే వివరిస్తుంది. కొనమని, అమ్మమని, స్విచ్ చేయమని లేదా ఉంచమని ఎలాంటి సిఫార్సు ఇవ్వదు; ఇది పెట్టుబడి సలహా కాదు. వెనక్కి చూస్తే నష్టంగా కనిపించే నిర్ణయం ఆ సమయంలో మీ అవసరాలకు సరైనదే కావచ్చు. గత పతనాలు, కోలుకోవడాలు భవిష్యత్తు గురించి ఖచ్చితంగా ఏమీ చెప్పవు.">HoldIndex describes the past only. It gives no recommendation to buy, sell, switch or hold, and it is not investment advice. A decision that cost money in hindsight may still have been right for your needs at the time. Past falls and recoveries say nothing certain about future ones.</p>
+    </section>
+  </div>
 
   <footer>
     © 2026 Dr. Jaideep Rao M. · <span data-en="Released under the MIT License" data-te="MIT లైసెన్స్ కింద విడుదల">Released under the MIT License</span> · <span data-en="First released 6 December 2026" data-te="మొదటి విడుదల 6 డిసెంబర్ 2026">First released 6 December 2026</span> · <a href="https://github.com/jaideeprao22/HoldIndex">GitHub</a>
@@ -173,129 +298,6 @@ input[type=file]{font:inherit;max-width:100%}
 
 <script src="engine.js"></script>
 <script src="sample.js"></script>
-<script>
-(function(){
-'use strict';
-var $=function(id){return document.getElementById(id);};
-var T={
- en:{labels:{switch:'Switched funds',switch_fall:'Sold after a fall',roundtrip:'Sold and came back',roundtrip_fall:'Sold after a fall',withdrawal:'Money taken out',sip_stop:'Stopped SIP',sip_stop_fall:'Stopped SIP after a fall',strong_run:'Bought after a strong run'},
-  sw:'Switch to',back:'Bought back on',inst:'instalments missed',notResumed:'SIP did not restart; first 12 months priced',outBill:'left out of the bill',flagOnly:'flag only: fund was up',overYear:'over the year before',
-  kBill:'Behaviour bill',kValue:'Fund value today',kHold:'Value had every priced decision been left alone',kPaid:'Money paid in',kOut:'Money taken out',kX:'Your own yearly return',kExtra:'more would have gone in through the SIP',
-  capGood:'Your decisions matched or beat holding.',capMid:'Your decisions cost part of what holding would have given.',capBad:'Your decisions kept under half of what holding would have given.',capNone:'No priced decisions found. You simply held.',
-  freq:'Frequent switching: {n} switches and round trips a year.',sampleTitle:'Sample report (invented prices and investor), valued on ',yourTitle:'Your report, valued on ',
-  wOver:'More units were sold than this file shows bought in: {f}. The history looks incomplete, so add the earlier purchases for a true result.',wIdcw:'Payout (IDCW / dividend) plan: {f}. Its NAV drops at each payout, so holding is under-valued for it. Growth plans are priced correctly.',qNone:'No fund found.',qErr:'Search could not be reached. Check your internet connection.',noNav:'Price history could not be loaded for scheme code ',netErr:'. Check the code and your internet connection.',none:'No decisions to list.'},
- te:{labels:{switch:'ఫండ్ మార్చారు',switch_fall:'పతనం తర్వాత అమ్మారు',roundtrip:'అమ్మి తిరిగి కొన్నారు',roundtrip_fall:'పతనం తర్వాత అమ్మారు',withdrawal:'డబ్బు తీసుకున్నారు',sip_stop:'SIP ఆపారు',sip_stop_fall:'పతనం తర్వాత SIP ఆపారు',strong_run:'బాగా పెరిగిన తర్వాత కొన్నారు'},
-  sw:'దీనికి స్విచ్:',back:'తిరిగి కొన్న తేదీ',inst:'వాయిదాలు తప్పాయి',notResumed:'SIP తిరిగి మొదలు కాలేదు; మొదటి 12 నెలలకు ధర కట్టారు',outBill:'బిల్లులో కలపలేదు',flagOnly:'గుర్తు మాత్రమే: ఫండ్ పెరుగుదల',overYear:'అంతకు ముందు సంవత్సరంలో',
-  kBill:'ప్రవర్తన బిల్లు',kValue:'నేటి ఫండ్ విలువ',kHold:'ధర కట్టిన ప్రతి నిర్ణయాన్ని అలాగే వదిలేస్తే విలువ',kPaid:'పెట్టిన డబ్బు',kOut:'తీసుకున్న డబ్బు',kX:'మీ సొంత వార్షిక రాబడి',kExtra:'SIP ద్వారా అదనంగా పెట్టి ఉండేవారు',
-  capGood:'మీ నిర్ణయాలు హోల్డింగ్‌తో సమానం లేదా మెరుగు.',capMid:'హోల్డింగ్ ఇచ్చే దానిలో కొంత భాగం మీ నిర్ణయాల వల్ల తగ్గింది.',capBad:'హోల్డింగ్ ఇచ్చే దానిలో సగం కంటే తక్కువ మీ నిర్ణయాల వల్ల మిగిలింది.',capNone:'ధర కట్టే నిర్ణయాలు లేవు. మీరు అలాగే ఉంచారు.',
-  freq:'తరచూ మార్పులు: సంవత్సరానికి {n} స్విచ్‌లు మరియు అమ్మి-కొనడాలు.',sampleTitle:'నమూనా రిపోర్ట్ (కల్పిత ధరలు, కల్పిత పెట్టుబడిదారు), విలువ కట్టిన తేదీ ',yourTitle:'మీ రిపోర్ట్, విలువ కట్టిన తేదీ ',
-  wOver:'ఈ ఫైల్‌లో కొన్నదానికంటే ఎక్కువ యూనిట్లు అమ్మినట్లు ఉంది: {f}. చరిత్ర అసంపూర్ణంగా ఉంది; సరైన ఫలితం కోసం ముందు కొనుగోళ్లు చేర్చండి.',wIdcw:'పేఅవుట్ (IDCW / డివిడెండ్) ప్లాన్: {f}. ప్రతి పేఅవుట్‌కు దీని NAV తగ్గుతుంది, కాబట్టి హోల్డింగ్ విలువ తక్కువగా లెక్కించబడుతుంది. గ్రోత్ ప్లాన్‌లకు ధర సరిగ్గా ఉంటుంది.',qNone:'ఫండ్ దొరకలేదు.',qErr:'శోధన అందుబాటులో లేదు. ఇంటర్నెట్ సరిచూడండి.',noNav:'ఈ స్కీమ్ కోడ్‌కు ధరల చరిత్ర లోడ్ కాలేదు: ',netErr:'. కోడ్ మరియు ఇంటర్నెట్ సరిచూడండి.',none:'చూపడానికి నిర్ణయాలు లేవు.'}
-};
-var L=function(){return document.body.getAttribute('lang')||'en';};
-var last=null; // {result, names, isSample}
-
-function setLang(l){
-  document.body.setAttribute('lang',l);document.documentElement.setAttribute('lang',l);
-  document.querySelectorAll('[data-en]').forEach(function(el){var t=el.getAttribute('data-'+l);if(t!==null)el.textContent=t;});
-  document.querySelectorAll('[data-en-ph]').forEach(function(el){el.placeholder=el.getAttribute('data-'+l+'-ph')||el.placeholder;});
-  try{localStorage.setItem('lang',l);}catch(e){}
-  $('langBtn').textContent=(l==='en')?'తెలుగు':'English';
-  if(last)render();
-}
-$('langBtn').onclick=function(){setLang(L()==='en'?'te':'en');};
-
-function inr(v){if(v==null)return '';var s=Math.round(Math.abs(v)).toLocaleString('en-IN');return (v<0?'−':'')+'₹'+s;}
-function sgn(v){if(v==null)return '';return (v>0?'+':v<0?'−':'')+'₹'+Math.round(Math.abs(v)).toLocaleString('en-IN');}
-function dmy(isoS){var p=isoS.split('-');var m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1]-1];return (+p[2])+' '+m+' '+p[0];}
-function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-function nm(f){return esc((last.names&&last.names[f])||f);}
-
-function render(){
-  var r=last.result,t=T[L()];
-  $('report').style.display='block';
-  $('repTitle').textContent=(last.isSample?t.sampleTitle:t.yourTitle)+dmy(r.asOf);
-  var hi=r.holdIndex,n=r.totals.pricedDecisions,dial=$('dial');
-  $('hi').textContent=hi.toFixed(0);
-  $('hibar').style.width=Math.max(0,Math.min(100,hi))+'%';
-  dial.className='dial'+(n===0||hi>=99.5?'':hi>=50?' mid':' bad');
-  $('hicap').textContent=n===0?t.capNone:hi>=99.5?t.capGood:hi>=50?t.capMid:t.capBad;
-  var x=r.totals.xirr;
-  var k=[[t.kBill,sgn(r.bill),r.bill<0?'neg':r.bill>0?'pos':''],[t.kValue,inr(r.totals.value),''],
-    [t.kHold,inr(r.totals.holdValue),'',r.totals.extraPaidIn>0?inr(r.totals.extraPaidIn)+' '+t.kExtra:''],
-    [t.kPaid,inr(r.totals.paidIn),''],[t.kOut,inr(r.totals.takenOut),''],[t.kX,x==null?'–':(x*100).toFixed(2)+'%','']];
-  $('kpis').innerHTML=k.map(function(a){return '<div class="kpi"><small>'+esc(a[0])+'</small><b class="'+a[2]+'">'+a[1]+'</b>'+(a[3]?'<small>'+esc(a[3])+'</small>':'')+'</div>';}).join('');
-  var f=$('freq');
-  if(r.totals.frequentSwitching){f.style.display='block';f.textContent=t.freq.replace('{n}',r.totals.movesPerYear.toFixed(1));}else f.style.display='none';
-  var ws=[];
-  (r.warnings||[]).forEach(function(w){if(w.code==='oversold')ws.push(t.wOver.replace('{f}',(last.names&&last.names[w.fund])||w.fund));});
-  if(last.names)Object.keys(last.names).forEach(function(c){if(/idcw|dividend|payout|bonus/i.test(last.names[c]))ws.push(t.wIdcw.replace('{f}',last.names[c]));});
-  var wEl=$('warn');if(ws.length){wEl.style.display='block';wEl.innerHTML=ws.map(esc).join('<br><br>');}else wEl.style.display='none';
-  $('ledger').innerHTML=r.decisions.length?r.decisions.map(function(d){
-    var cls=/fall/.test(d.label)?'lab fall':(d.priced?'lab':'lab info'),sub=nm(d.fund);
-    if(d.kind==='switch')sub+='<br>'+esc(t.sw)+' '+nm(d.toFund);
-    if(d.kind==='roundtrip')sub+='<br>'+esc(t.back)+' '+dmy(d.backOnDate);
-    if(d.kind==='sip_stop')sub+='<br>'+d.instalments+' '+esc(t.inst)+(d.resumed?'':'<br>'+esc(t.notResumed));
-    var diff=d.priced?'<span class="'+(d.diff<0?'neg':'pos')+'">'+sgn(d.diff)+'</span>':
-      (d.kind==='withdrawal'?'<span class="sub">'+esc(t.outBill)+'</span>':'<span class="sub">'+esc(t.flagOnly)+' '+d.runPct.toFixed(1)+'% '+esc(t.overYear)+'</span>');
-    return '<tr><td>'+dmy(d.date)+'</td><td><span class="'+cls+'">'+esc(t.labels[d.label])+'</span><div class="sub">'+sub+'</div></td><td class="n">'+inr(d.amount)+'</td><td class="n">'+inr(d.leftAlone)+'</td><td class="n">'+inr(d.have)+'</td><td class="n" style="white-space:normal">'+diff+'</td></tr>';
-  }).join(''):'<tr><td colspan="6">'+esc(t.none)+'</td></tr>';
-  $('habits').innerHTML=r.habits.length?r.habits.map(function(h){return '<tr><td>'+esc(t.labels[h.label])+'</td><td class="n">'+h.count+'</td><td class="n '+(h.diff<0?'neg':'pos')+'">'+sgn(h.diff)+'</td></tr>';}).join(''):'<tr><td colspan="3">'+esc(t.none)+'</td></tr>';
-}
-
-function show(result,names,isSample){last={result:result,names:names,isSample:isSample};render();$('report').scrollIntoView({behavior:'smooth'});}
-function fail(msg){var e=$('err');e.textContent=msg;e.style.display='block';}
-function busy(on){$('loading').style.display=on?'block':'none';$('sampleBtn').disabled=on;if(on)$('err').style.display='none';}
-
-$('sampleBtn').onclick=function(){
-  $('err').style.display='none';
-  try{var S=HoldIndexSample;show(HoldIndex.analyse(S.txns,S.navs,S.asOf),null,true);}catch(e){fail(e.message);}
-};
-
-function download(name,text){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove();}
-$('tplBtn').onclick=function(){download('holdindex-template.csv','date,type,fund,amount,to_fund\n05-02-2019,SIP,120503,10000,\n25-03-2020,SWITCH,120503,80000,122639\n20-06-2022,SELL,120503,150000,\n10-08-2023,BUY,120503,50000,\n');};
-$('csvBtn').onclick=function(){
-  if(!last)return;var t=T.en,q=function(s){return '"'+String(s==null?'':s).replace(/"/g,'""')+'"';};
-  var rows=[['date','decision','fund','to_fund','amount','if_left_alone','what_you_have','difference','in_bill']];
-  last.result.decisions.forEach(function(d){rows.push([d.date,t.labels[d.label],(last.names&&last.names[d.fund])||d.fund,d.toFund?((last.names&&last.names[d.toFund])||d.toFund):'',Math.round(d.amount),d.leftAlone==null?'':Math.round(d.leftAlone),d.have==null?'':Math.round(d.have),d.diff==null?'':Math.round(d.diff),d.priced?'yes':'no']);});
-  download('holdindex-ledger.csv',rows.map(function(r){return r.map(q).join(',');}).join('\n')+'\n');
-};
-
-// Real funds: daily NAV history per AMFI scheme code, from the free mfapi.in service (it republishes AMFI NAVs)
-function fetchNav(code){
-  return fetch('https://api.mfapi.in/mf/'+encodeURIComponent(code)).then(function(r){if(!r.ok)throw new Error('http');return r.json();}).then(function(j){
-    if(!j||!j.data||!j.data.length)throw new Error('empty');
-    return {name:(j.meta&&j.meta.scheme_name)||code,series:j.data.map(function(x){return [x.date,parseFloat(x.nav)];})};
-  }).catch(function(){throw new Error(T[L()].noNav+code+T[L()].netErr);});
-}
-function search(){
-  var v=$('q').value.trim(),o=$('qOut');if(v.length<3)return;
-  o.textContent='…';
-  fetch('https://api.mfapi.in/mf/search?q='+encodeURIComponent(v)).then(function(r){return r.json();}).then(function(j){
-    if(!j||!j.length){o.textContent=T[L()].qNone;return;}
-    o.innerHTML=j.slice(0,25).map(function(x){return '<div style="padding:5px 0;border-bottom:1px solid var(--line)"><b style="font-family:JetBrains Mono,monospace;color:var(--ink)">'+esc(x.schemeCode)+'</b> &nbsp;'+esc(x.schemeName)+'</div>';}).join('');
-  }).catch(function(){o.textContent=T[L()].qErr;});
-}
-$('qBtn').onclick=search;$('q').onkeydown=function(e){if(e.key==='Enter')search();};
-$('file').onchange=function(ev){
-  var f=ev.target.files[0];if(!f)return;
-  var rd=new FileReader();
-  rd.onload=function(){
-    var rows;
-    try{rows=HoldIndex.parseCSV(rd.result);}catch(e){fail(e.message);return;}
-    var codes={};rows.forEach(function(r){if(r.fund)codes[r.fund.trim()]=1;if(r.toFund&&r.toFund.trim())codes[r.toFund.trim()]=1;});
-    busy(true);
-    Promise.all(Object.keys(codes).map(function(c){return fetchNav(c).then(function(x){return [c,x];});})).then(function(all){
-      var navs={},names={},latest=0;
-      all.forEach(function(p){navs[p[0]]=p[1].series;names[p[0]]=p[1].name;
-        p[1].series.forEach(function(s){var t=HoldIndex.parseDate(s[0]);if(t>latest)latest=t;});});
-      show(HoldIndex.analyse(rows,navs,latest),names,false);
-    }).catch(function(e){fail(e.message);}).then(function(){busy(false);ev.target.value='';});
-  };
-  rd.readAsText(f);
-};
-
-setLang((function(){try{return localStorage.getItem('lang')||'en';}catch(e){return 'en';}})());
-})();
-</script>
+<script src="app.js"></script>
 </body>
 </html>
