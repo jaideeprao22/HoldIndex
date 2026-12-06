@@ -1,2 +1,79 @@
 # HoldIndex
-HoldIndex: India's first open-source index that prices every mutual fund investor decision against simply holding. MIT License.
+
+**HoldIndex: India's first open-source index that prices every mutual fund investor decision against simply holding. MIT License.**
+
+Most portfolio tools tell an investor what their funds returned. HoldIndex answers a different question: *what did my own decisions cost or earn me, compared with leaving the money alone?* It reads a transaction history, prices every sale, switch and stopped SIP against simply holding, and reports the result as a decision-by-decision ledger, a rupee "behaviour bill" and one number out of 100, the **Hold Index**.
+
+- First released: **6 December 2026**
+- Author: **Dr. Jaideep Rao M.**
+- Licence: **MIT License**
+
+## What it produces
+
+| Output | What it is |
+|---|---|
+| **Hold Index** | 100 × (what the investor has from the priced decisions) ÷ (what leaving them alone would have given). 100 means the same as simply holding. |
+| **Behaviour bill** | The same gap in rupees, summed over every priced decision. |
+| **The ledger** | One row per decision: date, amount, label, value if left alone, value the investor has, difference. |
+| **Habit summary** | The differences added up by habit, largest cost first. |
+| **Totals** | Money paid in, money taken out, fund value today, the investor's own yearly return (XIRR), and the value had every priced decision been left alone. |
+
+## How each decision is priced
+
+| Decision | Compared with leaving it alone | Label |
+|---|---|---|
+| Switch to another fund | Units sold, valued today in the old fund, against the units bought, valued today in the new fund | Switched funds; or Sold after a fall |
+| Sale, then a lump-sum purchase within 365 days | Units sold, valued today, against the units bought back, valued today | Sold and came back; or Sold after a fall |
+| Sale with no purchase after it | Shown for information only | Money taken out (left out of the bill) |
+| SIP stopped (gap over 75 days) | Missed instalments, bought on their due dates and valued today, against the cash kept | Stopped SIP; or Stopped SIP after a fall |
+| Lump sum after the fund rose 25% or more in a year | No price is put on it | Bought after a strong run (flag only) |
+
+"After a fall" means the fund's NAV on the decision date was at least 10% below its one-year high. A SIP that never restarted is priced for its first 12 missed instalments. Every threshold is a named setting in `engine.js` (`DEFAULTS`) and can be changed.
+
+## Use it
+
+Open `index.html` (or the hosted site) and press **See the sample report**. The sample uses invented prices and an invented investor.
+
+For a real history, upload a CSV with one row per transaction. The `fund` column takes the AMFI scheme code:
+
+```
+date,type,fund,amount,to_fund
+05-02-2019,SIP,120503,10000,
+25-03-2020,SWITCH,120503,80000,119551
+20-06-2022,SELL,120503,150000,
+10-08-2023,BUY,120503,50000,
+```
+
+The file is read inside the browser and stays on the device. Only the scheme codes are sent out, to fetch each fund's daily NAV history from the free [mfapi.in](https://www.mfapi.in) service.
+
+## Use the engine in your own code
+
+`engine.js` has no dependencies and runs in a browser or in Node.
+
+```js
+const HoldIndex = require('./engine.js');
+const result = HoldIndex.analyse(transactions, navs, '2026-11-30');
+// transactions: [{ date, type, fund, amount, toFund }]
+// navs: { fund: [[date, nav], ...] }
+console.log(result.holdIndex, result.bill, result.decisions);
+```
+
+## Checks
+
+```
+node test/engine.test.js
+```
+
+Eight checks, including: one switch against hand arithmetic; flat prices giving a bill of exactly zero; and a rebuilt portfolio (the same investor with the switch, the round trip and the SIP stop removed) arriving at the engine's "left alone" value by a separate route.
+
+## Limits
+
+- It describes the past only. It gives no recommendation to buy, sell, switch or hold, and it is not investment advice.
+- A decision that cost money in hindsight may still have been right for the investor's needs at the time. Money taken out is left out of the bill for that reason.
+- Each decision is priced as if its result was then held to the valuation date.
+- Exit loads, stamp duty and tax are left out.
+- Version 0.1.0 reads a CSV. Reading the CAMS / KFintech account statement directly is the next step.
+
+## Licence
+
+MIT License. Copyright (c) 2026 Dr. Jaideep Rao M.
