@@ -151,6 +151,7 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
           <div><label data-en="“Came back”: purchase within (days of a sale)">“Came back”: purchase within (days of a sale)</label><input id="rBack" type="number" value="365" min="1" max="1500"></div>
           <div><label data-en="“SIP stopped”: gap longer than (days)">“SIP stopped”: gap longer than (days)</label><input id="rGap" type="number" value="75" min="35" max="400"></div>
           <div><label data-en="“Strong run”: fund up over a year by (%)">“Strong run”: fund up over a year by (%)</label><input id="rRun" type="number" value="25" min="1" max="300"></div>
+          <div><label data-en="Exit load on units sold within a year (%)">Exit load on units sold within a year (%)</label><input id="rLoad" type="number" value="1" min="0" max="5" step="0.25"></div>
         </div>
       </details>
       <div class="row" style="margin-top:14px"><button class="btn" id="runBtn" data-en="Price my decisions">Price my decisions</button></div>
@@ -196,6 +197,7 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
         </tr></thead><tbody id="ledger"></tbody></table></div>
         <div class="row noprint" style="margin-top:12px">
           <button class="btn alt" id="csvBtn" data-en="Download ledger (CSV)">Download ledger (CSV)</button>
+          <button class="btn alt" id="shareBtn" data-en="Download result card (image)">Download result card (image)</button>
           <button class="btn alt" id="printBtn" data-en="Print or save as PDF">Print or save as PDF</button>
         </div>
       </section>
@@ -228,6 +230,8 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
         <div><label data-en="A fall is a drop from the peak of (%)">A fall is a drop from the peak of (%)</label><select id="cFall"><option>10</option><option selected>15</option><option>20</option><option>30</option></select></div>
         <div><label data-en="Lump sum sold ₹">Lump sum sold ₹</label><input id="cLump" type="number" value="100000"></div>
         <div><label data-en="Monthly SIP stopped ₹">Monthly SIP stopped ₹</label><input id="cSip" type="number" value="10000"></div>
+        <div><label data-en="Also price switching to this fund (code, optional)">Also price switching to this fund (code, optional)</label><input id="cSwitch" class="fundbox" placeholder="e.g. a liquid fund"></div>
+        <div><label data-en="Compare with other funds (codes, comma separated, optional)">Compare with other funds (codes, comma separated, optional)</label><input id="cCompare" placeholder="e.g. 120503, 118347"></div>
       </div>
       <div class="row" style="margin-top:14px">
         <button class="btn" id="crashBtn" data-en="Run the crash test">Run the crash test</button>
@@ -256,9 +260,24 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
           <th class="n" data-en="Sold, back in 6 months">Sold, back in 6 months</th>
           <th class="n" data-en="Sold, back in 12 months">Sold, back in 12 months</th>
           <th class="n" data-en="SIP stopped 12 months">SIP stopped 12 months</th>
+          <th class="n" id="swHead" data-en="Switched and stayed">Switched and stayed</th>
         </tr></thead><tbody id="crashRows"></tbody></table></div>
         <p class="note" data-en="Each rupee figure is the difference today against simply holding: minus means the reaction cost money.">Each rupee figure is the difference today against simply holding: minus means the reaction cost money.</p>
-        <div class="row noprint"><button class="btn alt" id="crashCsv" data-en="Download table (CSV)">Download table (CSV)</button><button class="btn alt" id="print2" data-en="Print or save as PDF">Print or save as PDF</button></div>
+        <div class="row noprint"><button class="btn alt" id="share2" data-en="Download result card (image)">Download result card (image)</button><button class="btn alt" id="crashCsv" data-en="Download table (CSV)">Download table (CSV)</button><button class="btn alt" id="print2" data-en="Print or save as PDF">Print or save as PDF</button></div>
+      </section>
+      <section class="card">
+        <h2 data-en="How holding this fund has ended, for every past starting month">How holding this fund has ended, for every past starting month</h2>
+        <div class="tw"><table style="min-width:560px"><thead><tr>
+          <th data-en="Held for">Held for</th><th class="n" data-en="Starting months tested">Starting months tested</th><th class="n" data-en="Ended in a loss">Ended in a loss</th><th class="n" data-en="Worst yearly return">Worst yearly return</th><th class="n" data-en="Middle yearly return">Middle yearly return</th><th class="n" data-en="Best yearly return">Best yearly return</th>
+        </tr></thead><tbody id="oddsRows"></tbody></table></div>
+        <p class="note" style="margin-bottom:0" data-en="A lump sum put in at the start of every month in the record and held for the full period. Past results say nothing certain about future ones.">A lump sum put in at the start of every month in the record and held for the full period. Past results say nothing certain about future ones.</p>
+      </section>
+      <section class="card" id="cmpCard" style="display:none">
+        <h2 data-en="Funds side by side">Funds side by side</h2>
+        <div class="tw"><table class="wide"><thead><tr>
+          <th data-en="Fund">Fund</th><th class="n" data-en="Falls">Falls</th><th class="n" data-en="Sold, back in 6 months: index">Sold, back in 6 months: index</th><th class="n" data-en="Sold, back in 12 months: index">Sold, back in 12 months: index</th><th class="n" data-en="SIP stopped 12 months: index">SIP stopped 12 months: index</th><th class="n" data-en="5-year holds ending in a loss">5-year holds ending in a loss</th>
+        </tr></thead><tbody id="cmpRows"></tbody></table></div>
+        <p class="note" style="margin-bottom:0" data-en="Index 100 means the reaction ended the same as simply holding; lower means it cost money. Funds with different record lengths have lived through different falls.">Index 100 means the reaction ended the same as simply holding; lower means it cost money. Funds with different record lengths have lived through different falls.</p>
       </section>
     </div>
   </div>
@@ -277,9 +296,16 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
         <li data-en="The path of a decision: its difference is recalculated for every month since it was made, so you can see how long it looked right before it turned.">The path of a decision: its difference is recalculated for every month since it was made, so you can see how long it looked right before it turned.</li>
         <li data-en="Crash test: a fall starts on the first day the NAV is your chosen percentage below its peak and ends when the old peak is regained. Each reaction is valued today against simply holding.">Crash test: a fall starts on the first day the NAV is your chosen percentage below its peak and ends when the old peak is regained. Each reaction is valued today against simply holding.</li>
       </ul>
+      <h3 class="s" data-en="Tax and exit load">Tax and exit load</h3>
+      <ul class="rules">
+        <li data-en="Every sale and switch is also shown with an estimate of the tax and exit load paid on that day. Units are matched first-in, first-out.">Every sale and switch is also shown with an estimate of the tax and exit load paid on that day. Units are matched first-in, first-out.</li>
+        <li data-en="Equity-fund rates are used, before cess: from 23 July 2024, 20% on gains from units held up to 12 months and 12.5% on longer-held gains above ₹1.25 lakh in a financial year; before that date, 15% and 10% above ₹1 lakh.">Equity-fund rates are used, before cess: from 23 July 2024, 20% on gains from units held up to 12 months and 12.5% on longer-held gains above ₹1.25 lakh in a financial year; before that date, 15% and 10% above ₹1 lakh.</li>
+        <li data-en="These amounts are shown beside the bill and kept out of it, because tax on a gain is paid sooner by selling but is still owed later by holding. Exit load is a pure cost of moving.">These amounts are shown beside the bill and kept out of it, because tax on a gain is paid sooner by selling but is still owed later by holding. Exit load is a pure cost of moving.</li>
+        <li data-en="Debt funds are taxed differently, sales before April 2018 are estimated at the 2018 to 2024 rates, and exit loads vary by fund, so treat these as estimates.">Debt funds are taxed differently, sales before April 2018 are estimated at the 2018 to 2024 rates, and exit loads vary by fund, so treat these as estimates.</li>
+      </ul>
       <h3 class="s" data-en="Limits">Limits</h3>
       <ul class="rules">
-        <li data-en="Exit loads, stamp duty and tax are left out, so the true cost of a switch or sale is somewhat higher than shown.">Exit loads, stamp duty and tax are left out, so the true cost of a switch or sale is somewhat higher than shown.</li>
+        <li data-en="Stamp duty is left out, and tax and exit load are estimates shown beside the bill.">Stamp duty is left out, and tax and exit load are estimates shown beside the bill.</li>
         <li data-en="Growth plans are priced correctly. Payout (IDCW) plans are under-valued, because their NAV drops at each payout.">Growth plans are priced correctly. Payout (IDCW) plans are under-valued, because their NAV drops at each payout.</li>
         <li data-en="Each decision is priced as if its result was then held to the valuation date.">Each decision is priced as if its result was then held to the valuation date.</li>
         <li data-en="Prices come from the free mfapi.in service, which republishes the daily NAVs declared through AMFI.">Prices come from the free mfapi.in service, which republishes the daily NAVs declared through AMFI.</li>

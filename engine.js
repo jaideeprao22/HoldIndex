@@ -18,7 +18,9 @@
     buybackDays: 365,       // a lump-sum purchase within this many days of a sale => "sold and came back"
     sipGapDays: 75,         // gap between SIP instalments longer than this => "SIP stopped"
     freqPerYear: 2,         // switches + round trips per year above this => frequent-switching flag
-    maxUnresumedMonths: 12  // a SIP that never restarted is priced for at most this many missed instalments
+    maxUnresumedMonths: 12, // a SIP that never restarted is priced for at most this many missed instalments
+    exitLoadPct: 1,         // exit load charged on units sold within exitLoadDays of purchase (varies by fund)
+    exitLoadDays: 365
   };
 
   // ---------- dates ----------
@@ -214,7 +216,7 @@
 
     // 2. switches
     live.filter(function (x) { return x.type === 'switch'; }).forEach(function (x) {
-      push({ t: x.t, kind: 'switch', label: afterFall(x.fund, x.t) ? 'switch_fall' : 'switch', fund: x.fund, toFund: x.toFund, amount: x.amount, priced: true,
+      push({ t: x.t, seq: x.seq, kind: 'switch', label: afterFall(x.fund, x.t) ? 'switch_fall' : 'switch', fund: x.fund, toFund: x.toFund, amount: x.amount, priced: true,
         left: [{ fund: x.fund, t: x.t, amount: x.amount }], haveLegs: [{ fund: x.toFund, t: x.t, amount: x.amount }] });
     });
 
@@ -232,11 +234,11 @@
       if (matched > 0.5) {
         var hl = [{ fund: null, t: x.t, amount: matched }];           // cash while out of the market
         parts.forEach(function (q) { hl.push({ fund: null, t: q.t, amount: -q.amount }); hl.push(q); });
-        push({ t: x.t, kind: 'roundtrip', label: afterFall(x.fund, x.t) ? 'roundtrip_fall' : 'roundtrip', fund: x.fund, toFund: lastBuy.fund, backOn: lastBuy.t,
+        push({ t: x.t, seq: x.seq, share: matched / x.amount, kind: 'roundtrip', label: afterFall(x.fund, x.t) ? 'roundtrip_fall' : 'roundtrip', fund: x.fund, toFund: lastBuy.fund, backOn: lastBuy.t,
           daysOut: Math.round((lastBuy.t - x.t) / DAY), amount: matched, priced: true, left: [{ fund: x.fund, t: x.t, amount: matched }], haveLegs: hl });
       }
       if (need > 0.5) {
-        push({ t: x.t, kind: 'withdrawal', label: 'withdrawal', fund: x.fund, amount: need, priced: false, diff: null,
+        push({ t: x.t, seq: x.seq, share: need / x.amount, kind: 'withdrawal', label: 'withdrawal', fund: x.fund, amount: need, priced: false, diff: null,
           left: [{ fund: x.fund, t: x.t, amount: need }], haveLegs: [{ fund: null, t: x.t, amount: need }] });
       }
     });
@@ -272,6 +274,36 @@
       }
       var last = s[s.length - 1];
       if (asOf - last.t > o.sipGapDays * DAY) price(last, asOf, o.maxUnresumedMonths, false);
+    });
+
+    // 5b. tax and exit load paid at each sale or switch (estimate, equity-fund rules, first-in first-out, before cess)
+    var fr = {}, taxPaid = 0, loadPaid = 0;
+    (function () {
+      var lots = {}, usedEx = {};
+      function add(f, t, u, c) { (lots[f] = lots[f] || []).push({ t: t, u: u, c: c }); }
+      live.forEach(function (x) {
+        var n = nav(x.fund, x.t);
+        if (x.type === 'buy' || x.type === 'sip') { add(x.fund, x.t, x.amount / n, n); return; }
+        var need = x.amount / n, st = 0, lt = 0, loadBase = 0, q = lots[x.fund] || [];
+        while (need > 1e-9 && q.length) {
+          var lot = q[0], u = Math.min(need, lot.u), g = (n - lot.c) * u;
+          if (x.t - lot.t > 365 * DAY) lt += g; else st += g;
+          if (x.t - lot.t <= o.exitLoadDays * DAY) loadBase += u * n;
+          lot.u -= u; need -= u; if (lot.u <= 1e-9) q.shift();
+        }
+        var rule = taxRule(x.t), fy = fyOf(x.t), ex = Math.max(rule.exempt - (usedEx[fy] || 0), 0);
+        var ltTaxable = Math.max(lt - ex, 0);
+        usedEx[fy] = (usedEx[fy] || 0) + Math.min(Math.max(lt, 0), ex);
+        var tax = rule.st * Math.max(st, 0) + rule.lt * ltTaxable, load = o.exitLoadPct / 100 * loadBase;
+        fr[x.seq] = { tax: tax, load: load, stGain: st, ltGain: lt };
+        taxPaid += tax; loadPaid += load;
+        if (x.type === 'switch') add(x.toFund, x.t, x.amount / nav(x.toFund, x.t), nav(x.toFund, x.t));
+      });
+    })();
+    decisions.forEach(function (d) {
+      var f = d.seq != null && fr[d.seq]; if (!f) return;
+      var k = d.share == null ? 1 : d.share;
+      d.tax = f.tax * k; d.load = f.load * k;
     });
 
     decisions.sort(function (a, b) { return a.t - b.t; });
@@ -346,6 +378,7 @@
       totals: {
         paidIn: paidIn, takenOut: takenOut, value: value, xirr: xirr(flows),
         holdValue: holdValue, holdXirr: xirr(holdFlows), extraPaidIn: extraPaidIn,
+        taxPaid: taxPaid, loadPaid: loadPaid,
         pricedDecisions: decisions.filter(function (d) { return d.priced; }).length,
         movesPerYear: perYear, frequentSwitching: perYear > o.freqPerYear, years: years
       },
@@ -359,6 +392,28 @@
     };
   }
 
+  // ---------- tax rules for equity-oriented funds (rates before cess) ----------
+  // From 23 July 2024: 20% short-term, 12.5% long-term above Rs 1.25 lakh a year. Before that: 15% and 10% above Rs 1 lakh.
+  var T2024 = Date.UTC(2024, 6, 23);
+  function fyOf(t) { var d = new Date(t); return d.getUTCMonth() >= 3 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; }
+  function taxRule(t) { return t >= T2024 ? { st: 0.20, lt: 0.125, exempt: fyOf(t) >= 2024 ? 125000 : 100000 } : { st: 0.15, lt: 0.10, exempt: fyOf(t) >= 2024 ? 125000 : 100000 }; }
+
+  // ---------- holding odds: how every past holding period of N years in ONE fund ended ----------
+  function holdingOdds(rawSeries, yearsList) {
+    var s = prepNavs({ f: rawSeries }).f, end = s[s.length - 1][0], starts = [];
+    var d = new Date(s[0][0]), t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+    starts.push(s[0][0]);
+    for (; t <= end; t = addMonths(t, 1)) starts.push(t);
+    return (yearsList || [1, 3, 5, 7, 10]).map(function (y) {
+      var r = [];
+      starts.forEach(function (a) { var b = addMonths(a, 12 * y); if (b <= end) r.push(Math.pow(navOn(s, b) / navOn(s, a), 1 / y) - 1); });
+      if (!r.length) return { years: y, n: 0 };
+      r.sort(function (p, q) { return p - q; });
+      var lost = r.filter(function (v) { return v < 0; }).length, mid = r.length >> 1;
+      return { years: y, n: r.length, lossShare: lost / r.length, worst: r[0], median: r.length % 2 ? r[mid] : (r[mid - 1] + r[mid]) / 2, best: r[r.length - 1] };
+    });
+  }
+
   // ---------- crash test: what reacting to each fall in ONE fund's real history cost ----------
   // For every fall of fallPct or more from a peak, prices two reactions against simply holding:
   //   (a) selling a lump sum on the day the fall crossed the line and coming back after N months
@@ -369,6 +424,7 @@
     var s = prepNavs({ f: rawSeries }).f;
     if (!s.length) throw new Error('No price history.');
     var asOf = c.asOf != null ? parseDate(c.asOf) : s[s.length - 1][0];
+    var sw = c.switchSeries ? prepNavs({ f: c.switchSeries }).f : null;
     var end = navOn(s, asOf), eps = [], peak = s[0][1], peakT = s[0][0], cur = null;
     for (var i = 1; i < s.length && s[i][0] <= asOf; i++) {
       var t = s[i][0], n = s[i][1];
@@ -381,7 +437,7 @@
       }
     }
     if (cur) eps.push(cur);
-    var tot = { sell: {}, sipLeft: 0, sipHave: 0, sipN: 0 };
+    var tot = { sell: {}, sipLeft: 0, sipHave: 0, sipN: 0, swLeft: 0, swHave: 0, swN: 0, swLost: 0 };
     var out = eps.map(function (e) {
       var left = c.lump / e.panic * end;
       var sell = c.waitMonths.map(function (m) {
@@ -396,19 +452,26 @@
       for (var k = 1; k <= c.sipMonths; k++) { var due = addMonths(e.panicT, k); if (due > asOf) break; sl += c.sip / navOn(s, due) * end; sn++; }
       var sip = sn ? { instalments: sn, left: sl, have: sn * c.sip, diff: sn * c.sip - sl, index: 100 * sn * c.sip / sl } : null;
       if (sip) { tot.sipLeft += sl; tot.sipHave += sip.have; tot.sipN++; }
+      var swi = null;
+      if (sw && sw.length && sw[0][0] <= e.panicT) {
+        var sh = c.lump / navOn(sw, e.panicT) * navOn(sw, asOf);
+        swi = { left: left, have: sh, diff: sh - left, index: 100 * sh / left };
+        tot.swLeft += left; tot.swHave += sh; tot.swN++; if (sh < left) tot.swLost++;
+      }
       return { peakDate: iso(e.peakT), peakNav: e.peak, panicDate: iso(e.panicT), panicNav: e.panic, troughDate: iso(e.troughT), troughNav: e.trough,
         depthPct: (1 - e.trough / e.peak) * 100, recoveryDate: e.recT ? iso(e.recT) : null, daysToRecover: e.recT ? Math.round((e.recT - e.peakT) / DAY) : null,
-        furtherFallPct: (1 - e.trough / e.panic) * 100, sell: sell, sip: sip };
+        furtherFallPct: (1 - e.trough / e.panic) * 100, sell: sell, sip: sip, switched: swi };
     });
     return {
-      asOf: iso(asOf), from: iso(s[0][0]), settings: c, episodes: out,
+      asOf: iso(asOf), from: iso(s[0][0]), settings: (function () { var k = {}; Object.keys(c).forEach(function (q) { if (q !== 'switchSeries') k[q] = c[q]; }); return k; })(), episodes: out,
       summary: {
         falls: out.length,
         sell: c.waitMonths.map(function (m) { var a = tot.sell[m]; return a ? { months: m, n: a.n, lost: a.lost, index: 100 * a.have / a.left, diff: a.have - a.left } : { months: m, n: 0 }; }),
-        sip: tot.sipN ? { n: tot.sipN, index: 100 * tot.sipHave / tot.sipLeft, diff: tot.sipHave - tot.sipLeft } : null
+        sip: tot.sipN ? { n: tot.sipN, index: 100 * tot.sipHave / tot.sipLeft, diff: tot.sipHave - tot.sipLeft } : null,
+        switched: tot.swN ? { n: tot.swN, lost: tot.swLost, index: 100 * tot.swHave / tot.swLeft, diff: tot.swHave - tot.swLeft } : null
       }
     };
   }
 
-  return { analyse: analyse, crashTest: crashTest, parseCSV: parseCSV, parseDate: parseDate, iso: iso, addMonths: addMonths, xirr: xirr, navOn: navOn, prepNavs: prepNavs, DEFAULTS: DEFAULTS, version: '0.2.0' };
+  return { analyse: analyse, crashTest: crashTest, holdingOdds: holdingOdds, parseCSV: parseCSV, parseDate: parseDate, iso: iso, addMonths: addMonths, xirr: xirr, navOn: navOn, prepNavs: prepNavs, DEFAULTS: DEFAULTS, version: '0.3.0' };
 });

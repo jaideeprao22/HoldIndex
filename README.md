@@ -11,7 +11,7 @@ Most portfolio tools tell an investor what their funds returned. HoldIndex answe
 ## Two tools in one
 
 1. **My decisions.** Enter a transaction history (row by row, as a monthly SIP run, or by CSV) and get every decision priced.
-2. **Crash-test a fund.** Pick any fund in India. HoldIndex finds every fall in its real price record and prices two reactions against simply holding: selling on the day the fall crossed the line and coming back 6 or 12 months later, and stopping a monthly SIP for 12 months. It needs no statement and no login.
+2. **Crash-test a fund.** Pick any fund in India. HoldIndex finds every fall in its real price record and prices two reactions against simply holding: selling on the day the fall crossed the line and coming back 6 or 12 months later, stopping a monthly SIP for 12 months, and switching to another fund of your choice. It also shows how every past holding period of 1, 3, 5, 7 and 10 years ended, and compares up to four funds side by side. It needs no statement and no login.
 
 ## What it produces
 
@@ -24,6 +24,8 @@ Most portfolio tools tell an investor what their funds returned. HoldIndex answe
 | **Money through time** | A chart of what actually happened against what leaving every priced decision alone would hold, month by month. |
 | **The path of each decision** | Its difference after 3 months, 1 year and 3 years, the months it was ahead, and its lowest and highest points. |
 | **Where the bill came from** | The bill split by habit, by fund and by year. |
+| **Tax and exit load** | An estimate of the tax and exit load paid on each sale and switch (equity-fund rates, first-in first-out), shown beside the bill. |
+| **Result card** | A square image of the result to save or share. |
 | **Totals** | Money paid in, money taken out, fund value today, the investor's own yearly return (XIRR), and the value had every priced decision been left alone. |
 
 ## How each decision is priced
@@ -75,14 +77,14 @@ console.log(crash.summary, crash.episodes);
 node test/engine.test.js
 ```
 
-Thirteen checks, including: one switch against hand arithmetic; flat prices giving a bill of exactly zero; and a rebuilt portfolio (the same investor with the switch, the round trip and the SIP stop removed) arriving at the engine's "left alone" value by a separate route; decision paths and the crash test against hand arithmetic.
+Sixteen checks, including: one switch against hand arithmetic; flat prices giving a bill of exactly zero; and a rebuilt portfolio (the same investor with the switch, the round trip and the SIP stop removed) arriving at the engine's "left alone" value by a separate route; decision paths and the crash test against hand arithmetic.
 
 ## Limits
 
 - It describes the past only. It gives no recommendation to buy, sell, switch or hold, and it is not investment advice.
 - A decision that cost money in hindsight may still have been right for the investor's needs at the time. Money taken out is left out of the bill for that reason.
 - Each decision is priced as if its result was then held to the valuation date.
-- Exit loads, stamp duty and tax are left out.
+- Stamp duty is left out. Tax and exit load are estimates at equity-fund rates and are shown beside the bill, not inside it.
 - Growth plans are priced correctly. Payout (IDCW / dividend) plans are under-valued, because their NAV drops at each payout; the site shows a warning for them.
 - If the file shows more units sold than bought, the history is incomplete and the site says so.
 - Reading the CAMS / KFintech account statement directly is the next step.
