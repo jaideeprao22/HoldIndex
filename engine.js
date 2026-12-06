@@ -181,9 +181,10 @@
       else if (x.type === 'sell') { units[x.fund] = (units[x.fund] || 0) - u; takenOut += x.amount; flows.push([x.t, x.amount]); }
       else { units[x.fund] = (units[x.fund] || 0) - u; units[x.toFund] = (units[x.toFund] || 0) + x.amount / nav(x.toFund, x.t); }
     });
-    var value = 0, holdings = [];
+    var value = 0, holdings = [], warnings = [];
     Object.keys(units).forEach(function (f) {
       var v = units[f] * today(f);
+      if (v < -1) warnings.push({ code: 'oversold', fund: f }); // more sold than the file shows bought: history is incomplete
       if (Math.abs(v) > 0.5) holdings.push({ fund: f, units: units[f], value: v });
       value += v;
     });
@@ -288,10 +289,11 @@
         movesPerYear: perYear, frequentSwitching: perYear > o.freqPerYear
       },
       holdings: holdings,
+      warnings: warnings,
       habits: Object.keys(habits).map(function (k) { return habits[k]; }).sort(function (a, b) { return a.diff - b.diff; }),
       decisions: decisions.map(function (d) { var c = {}; Object.keys(d).forEach(function (k) { c[k] = d[k]; }); c.date = iso(d.t); if (d.backOn) c.backOnDate = iso(d.backOn); return c; })
     };
   }
 
-  return { analyse: analyse, parseCSV: parseCSV, parseDate: parseDate, iso: iso, addMonths: addMonths, xirr: xirr, navOn: navOn, prepNavs: prepNavs, DEFAULTS: DEFAULTS, version: '0.1.0' };
+  return { analyse: analyse, parseCSV: parseCSV, parseDate: parseDate, iso: iso, addMonths: addMonths, xirr: xirr, navOn: navOn, prepNavs: prepNavs, DEFAULTS: DEFAULTS, version: '0.1.1' };
 });
