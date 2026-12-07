@@ -393,6 +393,106 @@
     };
   }
 
+
+  // ---------- every category's investor gap (idea 9) ----------
+  // From a category's month-end assets and monthly net inflows (Rs crore), as SEBI publishes them:
+  //   the category's own return each month  r = (assets now - inflow this month) / assets last month - 1
+  //   the investors' return                  the yearly IRR of: assets at the start paid in, every month's net inflow paid in, assets at the end taken out
+  // The gap is the investors' yearly return less the category's. Negative means money tended to arrive before weaker months.
+  // A month whose implied return falls outside +/-35% is treated as a reclassification of schemes (not market movement), and the
+  // series restarts after it.
+  function irrMonthly(flows) { // flows[t], t in months; negative = paid in
+    function npv(r) { var v = 0; for (var t = 0; t < flows.length; t++) v += flows[t] / Math.pow(1 + r, t); return v; }
+    var lo = -0.5, hi = 0.5, flo = npv(lo), fhi = npv(hi);
+    if (flo * fhi > 0) return null;
+    for (var k = 0; k < 200; k++) { var mid = (lo + hi) / 2, fm = npv(mid); if (flo * fm <= 0) { hi = mid; fhi = fm; } else { lo = mid; flo = fm; } if (hi - lo < 1e-12) break; }
+    return (lo + hi) / 2;
+  }
+  function gapWindow(months, aum, flow, a, b) { // month indices a (start, assets only) .. b
+    var g = 1, cf = [-aum[a]], inflow = 0;
+    for (var m = a + 1; m <= b; m++) { g *= (aum[m] - flow[m]) / aum[m - 1]; cf.push(-flow[m]); inflow += flow[m]; }
+    cf[cf.length - 1] += aum[b];
+    var n = b - a, twr = Math.pow(g, 12 / n) - 1, im = irrMonthly(cf), irr = im == null ? null : Math.pow(1 + im, 12) - 1;
+    return { from: months[a], to: months[b], months: n, categoryReturn: twr, investorReturn: irr, gap: irr == null ? null : irr - twr, netInflow: inflow, assetsStart: aum[a], assetsEnd: aum[b] };
+  }
+  // Categories left out, with the reason shown on the site
+  var GAP_EXCLUDED = {
+    'Arbitrage': 'SEBI\'s own figures for this category give an implied return of about 0% a year from 2020 to 2026, which cannot be squared with an arbitrage strategy, so its inflow figures look inconsistent with its assets.'
+  };
+  function investorGap(dataset, options) {
+    var c = { maxMonthly: 0.35, minMonths: 24, recentMonths: 36 };
+    if (options) Object.keys(options).forEach(function (k) { if (options[k] != null) c[k] = options[k]; });
+    var months = dataset.months, out = [];
+    Object.keys(dataset.categories).forEach(function (name) {
+      if (GAP_EXCLUDED[name]) { out.push({ category: name, enough: false, excluded: GAP_EXCLUDED[name] }); return; }
+      var aum = dataset.categories[name].aum, flow = dataset.categories[name].flow, runs = [], start = null, breaks = [];
+      // unbroken runs of usable months; a missing month or an implausible jump (a reclassification or a misprint) ends a run
+      for (var m = 0; m < months.length; m++) {
+        var ok = aum[m] != null && aum[m] > 0;
+        if (ok && start != null) {
+          var bad = flow[m] == null;
+          if (!bad) { var r = (aum[m] - flow[m]) / aum[m - 1] - 1; if (r > c.maxMonthly || r < -c.maxMonthly) { bad = true; breaks.push(months[m]); } }
+          if (bad) { runs.push([start, m - 1]); start = m; }
+        } else if (ok) start = m;
+        else if (start != null) { runs.push([start, m - 1]); start = null; }
+      }
+      if (start != null) runs.push([start, months.length - 1]);
+      runs.sort(function (x, y) { return (y[1] - y[0]) - (x[1] - x[0]) || y[1] - x[1]; }); // longest, then latest
+      var best = runs[0];
+      if (!best || best[1] - best[0] < c.minMonths) { out.push({ category: name, enough: false, breaks: breaks }); return; }
+      var full = gapWindow(months, aum, flow, best[0], best[1]);
+      var recent = best[1] - best[0] > c.recentMonths ? gapWindow(months, aum, flow, best[1] - c.recentMonths, best[1]) : null;
+      out.push({ category: name, enough: true, full: full, recent: recent, breaks: breaks });
+    });
+    return out.sort(function (x, y) { return (x.enough && x.full.gap != null ? x.full.gap : 1) - (y.enough && y.full.gap != null ? y.full.gap : 1); });
+  }
+
+  // ---------- India's Hold Index: anonymised donations (idea 10) ----------
+  // What a donor's browser sends: ratios and counts only. No rupee amounts, no fund names, no dates finer than the starting year.
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function cohortPayload(result) {
+    var t = result.totals, paid = t.paidIn || 0, habits = {};
+    result.habits.forEach(function (h) { habits[h.label] = { n: h.count, pct: paid > 0 ? r1(100 * h.diff / paid) : 0 }; });
+    return {
+      v: 1, holdIndex: r1(result.holdIndex), billPct: paid > 0 ? r1(100 * result.bill / paid) : 0, years: r1(t.years),
+      startYear: +result.series[0].date.slice(0, 4), priced: t.pricedDecisions, movesPerYear: r1(t.movesPerYear), habits: habits
+    };
+  }
+  var HABIT_KEYS = ['switch', 'switch_fall', 'roundtrip', 'roundtrip_fall', 'sip_stop', 'sip_stop_fall'];
+  function checkPayload(p) { // returns an error message, or null when the payload is acceptable
+    if (!p || p.v !== 1) return 'Unknown format.';
+    var nums = { holdIndex: [0, 1000], billPct: [-1000, 1000], years: [0.08, 60], startYear: [1990, 2100], priced: [0, 5000], movesPerYear: [0, 500] };
+    for (var k in nums) { var v = p[k]; if (typeof v !== 'number' || !isFinite(v) || v < nums[k][0] || v > nums[k][1]) return 'Field ' + k + ' is out of range.'; }
+    if (!p.habits || typeof p.habits !== 'object') return 'Habits missing.';
+    var keys = Object.keys(p.habits);
+    if (keys.length > HABIT_KEYS.length) return 'Too many habits.';
+    for (var i = 0; i < keys.length; i++) {
+      var h = p.habits[keys[i]];
+      if (HABIT_KEYS.indexOf(keys[i]) < 0 || !h || typeof h.n !== 'number' || h.n < 1 || h.n > 5000 || typeof h.pct !== 'number' || !isFinite(h.pct) || Math.abs(h.pct) > 1000) return 'Habit ' + keys[i] + ' is not valid.';
+    }
+    return null;
+  }
+  function median(a) { if (!a.length) return null; a = a.slice().sort(function (x, y) { return x - y; }); var m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
+  function quantile(a, q) { if (!a.length) return null; a = a.slice().sort(function (x, y) { return x - y; }); var i = (a.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return a[lo] + (a[hi] - a[lo]) * (i - lo); }
+  // Aggregates for the public page. Any group with fewer than minGroup donors is withheld.
+  function cohortStats(rows, options) {
+    var c = { minGroup: 5 }; if (options) Object.keys(options).forEach(function (k) { if (options[k] != null) c[k] = options[k]; });
+    var hi = rows.map(function (r) { return r.holdIndex; }), bill = rows.map(function (r) { return r.billPct; });
+    var bins = [[0, 50], [50, 70], [70, 80], [80, 90], [90, 99.5], [99.5, 100.5], [100.5, 1e9]].map(function (b) { return { from: b[0], to: b[1], n: rows.filter(function (r) { return r.holdIndex >= b[0] && r.holdIndex < b[1]; }).length }; });
+    var byHabit = HABIT_KEYS.map(function (k) {
+      var g = rows.filter(function (r) { return r.habits && r.habits[k]; });
+      return g.length >= c.minGroup ? { label: k, donors: g.length, share: g.length / rows.length, medianPct: median(g.map(function (r) { return r.habits[k].pct; })) } : { label: k, donors: g.length, withheld: true };
+    });
+    var years = {}; rows.forEach(function (r) { (years[r.startYear] = years[r.startYear] || []).push(r.holdIndex); });
+    return {
+      n: rows.length, enough: rows.length >= c.minGroup,
+      medianHoldIndex: rows.length >= c.minGroup ? median(hi) : null, q1: rows.length >= c.minGroup ? quantile(hi, 0.25) : null, q3: rows.length >= c.minGroup ? quantile(hi, 0.75) : null,
+      medianBillPct: rows.length >= c.minGroup ? median(bill) : null, simplyHeld: rows.filter(function (r) { return r.priced === 0; }).length,
+      bins: rows.length >= c.minGroup ? bins : null, byHabit: byHabit,
+      byStartYear: Object.keys(years).sort().map(function (y) { return years[y].length >= c.minGroup ? { year: +y, donors: years[y].length, median: median(years[y]) } : { year: +y, donors: years[y].length, withheld: true }; })
+    };
+  }
+
   // ---------- tax rules for equity-oriented funds (rates before cess) ----------
   // From 23 July 2024: 20% short-term, 12.5% long-term above Rs 1.25 lakh a year. Before that: 15% and 10% above Rs 1 lakh.
   var T2024 = Date.UTC(2024, 6, 23);
@@ -623,5 +723,5 @@
     return { from: iso(t0), to: iso(t1), paidIn: paid, you: you, hold: hold, diff: you - hold, index: 100 * you / hold, firstExit: firstExit, deepestPct: (1 - lo) * 100 };
   }
 
-  return { analyse: analyse, crashTest: crashTest, holdingOdds: holdingOdds, mirror: mirror, tactics: tactics, sinceLaunch: sinceLaunch, scare: scare, simScore: simScore, SCARE_DAYS: SCARE_DAYS, parseCSV: parseCSV, parseDate: parseDate, iso: iso, addMonths: addMonths, xirr: xirr, navOn: navOn, prepNavs: prepNavs, DEFAULTS: DEFAULTS, version: '0.4.0' };
+  return { analyse: analyse, crashTest: crashTest, holdingOdds: holdingOdds, investorGap: investorGap, irrMonthly: irrMonthly, GAP_EXCLUDED: GAP_EXCLUDED, cohortPayload: cohortPayload, checkPayload: checkPayload, cohortStats: cohortStats, mirror: mirror, tactics: tactics, sinceLaunch: sinceLaunch, scare: scare, simScore: simScore, SCARE_DAYS: SCARE_DAYS, parseCSV: parseCSV, parseDate: parseDate, iso: iso, addMonths: addMonths, xirr: xirr, navOn: navOn, prepNavs: prepNavs, DEFAULTS: DEFAULTS, version: '0.5.0' };
 });

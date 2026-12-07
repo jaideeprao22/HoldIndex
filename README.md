@@ -20,6 +20,10 @@ Most portfolio tools tell an investor what their funds returned. HoldIndex answe
    - **Launch Ledger:** the fund against simply holding a reference index fund from its first day.
 4. **Crash Flight Simulator.** A real fall from a real fund, replayed with the name and dates hidden. You choose to hold, sell or stop the SIP; the reveal shows the cost and your panic threshold.
 
+5. **India's investors.**
+   - **Every category's investor gap:** for each kind of fund, the funds' own yearly return against the yearly return of the money investors actually put in and took out, from SEBI's monthly figures on assets and net inflows since April 2020. A GitHub workflow re-reads SEBI's pages on the 14th of every month and updates `data/categories.json`.
+   - **India's Hold Index:** investors can add their own anonymised result (ratios and counts only: no name, contact, rupee amount, fund name or date finer than a year). The tab shows the national median and spread, and withholds any group under five people. Each donor gets a removal code.
+
 The report on your own history also carries a **reason diary** (the bill split by the reason you gave for each decision), **the bill in time** (months of SIP, and extra time needed to catch up) and a **calm twin log** kept on the device.
 
 ## What it produces
@@ -86,7 +90,7 @@ console.log(crash.summary, crash.episodes);
 node test/engine.test.js
 ```
 
-Twenty-one checks, including: one switch against hand arithmetic; flat prices giving a bill of exactly zero; and a rebuilt portfolio (the same investor with the switch, the round trip and the SIP stop removed) arriving at the engine's "left alone" value by a separate route; decision paths and the crash test against hand arithmetic.
+Twenty-three checks, including: one switch against hand arithmetic; flat prices giving a bill of exactly zero; and a rebuilt portfolio (the same investor with the switch, the round trip and the SIP stop removed) arriving at the engine's "left alone" value by a separate route; decision paths and the crash test against hand arithmetic.
 
 ## Limits
 
@@ -97,6 +101,10 @@ Twenty-one checks, including: one switch against hand arithmetic; flat prices gi
 - Growth plans are priced correctly. Payout (IDCW / dividend) plans are under-valued, because their NAV drops at each payout; the site shows a warning for them.
 - If the file shows more units sold than bought, the history is incomplete and the site says so.
 - Reading the CAMS / KFintech account statement directly is the next step.
+
+## Running India's Hold Index
+
+The donations are stored through a small server function (`api/cohort.js`) in a Postbase project. Set one environment variable in Vercel: `POSTBASE_SERVICE_KEY` (and `POSTBASE_URL` if the database is not at https://db.clinoble.com). The table is created on first use. Until the key is set, the site says the cohort is being set up.
 
 ## Licence
 

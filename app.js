@@ -21,7 +21,13 @@ var T = {
   notIn: 'before this fund\'s record', rules4: { profit: 'Book profit at +20%, return after 6 months', stop: 'Sell at 10% below the high, return after 6 months', dip: 'Keep the SIP in cash until a 10% dip', high: 'Pause the SIP near all-time highs' },
   tacLead: 'A {a} monthly SIP from {b} to {c}: {d} paid in, worth {e} today if simply held.', launchLead: '{a} against {b}, from {c} to {d}.', lRet: 'Yearly return: fund / reference', lLump: 'Lump sum: index', lSip: 'Monthly SIP: index', refStart: 'The reference fund\'s record starts later than this fund\'s, so the comparison starts on the reference fund\'s first day.',
   week: 'Week {n} of about {m}', sVal: 'Your value', sPaid: 'Paid in so far', sCash: 'Held as cash', sDown: 'Fund below its high so far', sellAll: 'Sell everything', buyBack: 'Buy back with all cash', stopSip: 'Stop the SIP', startSip: 'Restart the SIP', hidden: 'Hidden fund', wk: 'Week',
-  revTitle: 'It was {a}, from {b} to {c}', sHeld: 'Held throughout, you matched simply holding.', sLost: 'Your moves cost {a} against simply holding.', sWon: 'Your moves gained {a} against simply holding.', rYou: 'You ended with', rHold: 'Simply holding ended with', rDeep: 'Deepest fall in this stretch', rPanic: 'Your panic threshold', rPanicNone: 'You never sold or stopped', rPanicAt: 'first move at {a}% below the high', mv: { sell: 'Sold everything', buy: 'Bought back', stop: 'Stopped the SIP', start: 'Restarted the SIP' }, noMoves: 'No moves: you held all the way.', noFall: 'This fund has no fall deep enough for a run. Try another fund.' }
+  revTitle: 'It was {a}, from {b} to {c}', sHeld: 'Held throughout, you matched simply holding.', sLost: 'Your moves cost {a} against simply holding.', sWon: 'Your moves gained {a} against simply holding.', rYou: 'You ended with', rHold: 'Simply holding ended with', rDeep: 'Deepest fall in this stretch', rPanic: 'Your panic threshold', rPanicNone: 'You never sold or stopped', rPanicAt: 'first move at {a}% below the high', mv: { sell: 'Sold everything', buy: 'Bought back', stop: 'Stopped the SIP', start: 'Restarted the SIP' }, noMoves: 'No moves: you held all the way.', noFall: 'This fund has no fall deep enough for a run. Try another fund.',
+  dHI: 'Hold Index', dBill: 'Behaviour bill as a share of money paid in', dYears: 'Years of history', dStart: 'Starting year', dPriced: 'Priced decisions', dMoves: 'Switches and round trips a year', dHabit: '{a}: times, share of money paid in',
+  dDone: 'Added. Keep this removal code if you may want your result taken out later; it is shown only once:', dNeed: 'Tick the box to agree first.', dOff: 'India\'s Hold Index is being set up and is accepting results soon.', dErr: 'Your result could not be added: ',
+  cOff: 'India\'s Hold Index is being set up. Results can be added from the “My decisions” tab once it opens.', cFew: '{n} investors have added their result so far. Figures appear once there are at least five.', cHead: 'Median Hold Index of {n} investors', cIQR: 'middle half between {a} and {b}', cBill: 'Median behaviour bill', cBillSub: 'as a share of money paid in', cHeld: 'Simply held', cHeldSub: 'investors with no priced decision',
+  cBins: 'How results spread', cBinLab: ['under 50', '50 to 70', '70 to 80', '80 to 90', '90 to 99', '100 (held)', 'over 100'], cHabitH: 'Habit', cDonH: 'Investors with it', cMedH: 'Median cost, share of money paid in', cYearH: 'Started investing in', cWith: 'withheld (under five)', cErr: 'India\'s Hold Index could not be loaded just now.',
+  rmDone: 'Removed.', rmNone: 'No result matched that code.', rmBad: 'That code is not valid.',
+  gCat: 'Category', gWin: 'Months', gCatR: 'Funds\' yearly return', gInvR: 'Investors\' yearly return', gGap: 'Gap', gRecent: 'Gap, last 3 years', gSrc: 'Source: SEBI monthly statistics, {a} to {b}. Read again on {c}.', gNone: 'The category figures are being prepared and will appear after the first monthly update.', gShort: 'too few unbroken months', gOut: 'Left out', gBreak: 'restarts after a misprint or reclassification in {a}' }
 };
 var L = function () { return 'en'; };
 var reasons = {}; try { reasons = JSON.parse(load('hi_reasons') || '{}') || {}; } catch (e) {}
@@ -48,6 +54,7 @@ document.querySelectorAll('.tab').forEach(function (b) {
     document.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === b); });
     document.querySelectorAll('.pane').forEach(function (p) { p.classList.toggle('on', p.id === 'pane-' + b.getAttribute('data-pane')); });
     if (last) drawMoney(); if (lastCrash) drawCrash(); if (sim) drawSim();
+    if (b.getAttribute('data-pane') === 'india') { loadCohort(); loadGap(); }
   };
 });
 
@@ -279,6 +286,14 @@ function render() {
   if (r.totals.holdValue > r.totals.value + 0.5 && r.totals.value > 0 && r.totals.holdXirr > 0) tk.push([t.tYears, dur(Math.log(r.totals.holdValue / r.totals.value) / Math.log(1 + r.totals.holdXirr)), t.tYearsSub.replace('{a}', (r.totals.holdXirr * 100).toFixed(1) + '%')]);
   tc.style.display = tk.length ? 'block' : 'none';
   $('timeKpis').innerHTML = tk.map(function (x) { return '<div class="kpi"><small>' + esc(x[0]) + '</small><b class="neg">' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></div>'; }).join('');
+  var dc = $('donateCard');
+  if (!last.isSample) {
+    dc.style.display = 'block'; $('donateMsg').style.display = 'none'; $('donateOk').checked = false; $('donateBtn').disabled = false;
+    var p = last.payload = HoldIndex.cohortPayload(r), pr = function (v) { return (v > 0 ? '+' : '') + v.toFixed(1) + '%'; };
+    var dr = [[t.dHI, p.holdIndex.toFixed(1)], [t.dBill, pr(p.billPct)], [t.dYears, p.years.toFixed(1)], [t.dStart, String(p.startYear)], [t.dPriced, String(p.priced)], [t.dMoves, p.movesPerYear.toFixed(1)]];
+    Object.keys(p.habits).forEach(function (k) { dr.push([t.dHabit.replace('{a}', t.labels[k]), p.habits[k].n + ' · ' + pr(p.habits[k].pct)]); });
+    $('donateRows').innerHTML = dr.map(function (x) { return '<tr><td>' + esc(x[0]) + '</td><td class="n">' + esc(x[1]) + '</td></tr>'; }).join('');
+  } else dc.style.display = 'none';
   var tw = $('twinCard');
   if (!last.isSample && last.twin && last.twin.length) {
     tw.style.display = 'block';
@@ -444,6 +459,59 @@ $('simStart').onclick = function () {
   busy('load4', true);
   fetchNav(code).then(simBegin).catch(function (e) { fail('err4', e.message); }).then(function () { busy('load4', false); });
 };
+
+// ---------- India's Hold Index and every category's investor gap ----------
+var cohortLoaded = false, gapLoaded = false;
+function apiPost(body) {
+  return fetch('/api/cohort', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); });
+}
+$('donateBtn').onclick = function () {
+  var t = T[L()], m = $('donateMsg'); m.style.display = 'block';
+  if (!$('donateOk').checked) { m.textContent = t.dNeed; return; }
+  $('donateBtn').disabled = true;
+  apiPost({ consent: true, payload: last.payload }).then(function (j) {
+    if (j.configured === false) { m.textContent = t.dOff; $('donateBtn').disabled = false; return; }
+    if (!j.ok) { m.textContent = t.dErr + (j.error || ''); $('donateBtn').disabled = false; return; }
+    m.innerHTML = esc(t.dDone) + '<br><b style="font-family:JetBrains Mono,monospace;font-size:16px;user-select:all">' + esc(j.removalCode) + '</b>';
+    cohortLoaded = false;
+  }).catch(function () { m.textContent = t.dErr; $('donateBtn').disabled = false; });
+};
+$('rmBtn').onclick = function () {
+  var t = T[L()], code = $('rmCode').value.trim().toLowerCase(), m = $('rmMsg');
+  if (!/^[0-9a-f]{24}$/.test(code)) { m.textContent = t.rmBad; return; }
+  apiPost({ action: 'delete', code: code }).then(function (j) { m.textContent = j.removed ? t.rmDone : t.rmNone; if (j.removed) { cohortLoaded = false; loadCohort(); } }).catch(function () { m.textContent = t.cErr; });
+};
+function loadCohort() {
+  if (cohortLoaded) return; cohortLoaded = true;
+  var t = T[L()], box = $('cohortBox');
+  fetch('/api/cohort').then(function (r) { return r.json(); }).then(function (c) {
+    if (!c.configured) { box.innerHTML = '<p class="note">' + esc(t.cOff) + '</p>'; return; }
+    if (!c.enough) { box.innerHTML = '<p class="note">' + esc(t.cFew.replace('{n}', c.n)) + '</p>'; return; }
+    var pc = function (v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%'; };
+    var h = '<div class="kpis"><div class="kpi"><small>' + esc(t.cHead.replace('{n}', c.n)) + '</small><b class="' + (c.medianHoldIndex < 99.5 ? 'neg' : 'pos') + '">' + c.medianHoldIndex.toFixed(0) + '</b><small>' + esc(t.cIQR.replace('{a}', c.q1.toFixed(0)).replace('{b}', c.q3.toFixed(0))) + '</small></div>' +
+      '<div class="kpi"><small>' + esc(t.cBill) + '</small><b class="' + cls(c.medianBillPct) + '">' + pc(c.medianBillPct) + '</b><small>' + esc(t.cBillSub) + '</small></div>' +
+      '<div class="kpi"><small>' + esc(t.cHeld) + '</small><b>' + (100 * c.simplyHeld / c.n).toFixed(0) + '%</b><small>' + esc(t.cHeldSub) + '</small></div></div>';
+    var mx = Math.max.apply(null, c.bins.map(function (b) { return b.n; })) || 1;
+    h += '<h3 class="s">' + esc(t.cBins) + '</h3>' + c.bins.map(function (b, i) { return '<div style="display:flex;align-items:center;gap:10px;margin:4px 0;font-size:14px"><span style="width:92px;color:var(--mute)">' + esc(t.cBinLab[i]) + '</span><span style="flex:1;background:#eef1ec;border-radius:4px;height:16px"><i style="display:block;height:16px;border-radius:4px;background:' + (i === 5 ? '#0b7a4b' : i < 5 ? '#b3261e' : '#1d5fa8') + ';width:' + (100 * b.n / mx) + '%"></i></span><b style="width:32px;text-align:right;font-family:JetBrains Mono,monospace">' + b.n + '</b></div>'; }).join('');
+    h += '<div class="tw" style="margin-top:12px"><table style="min-width:420px"><thead><tr><th>' + esc(t.cHabitH) + '</th><th class="n">' + esc(t.cDonH) + '</th><th class="n">' + esc(t.cMedH) + '</th></tr></thead><tbody>' + c.byHabit.map(function (x) { return '<tr><td>' + esc(t.labels[x.label]) + '</td><td class="n">' + x.donors + '</td><td class="n">' + (x.withheld ? '<span class="sub">' + esc(t.cWith) + '</span>' : '<span class="' + cls(x.medianPct) + '">' + pc(x.medianPct) + '</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    h += '<div class="tw" style="margin-top:12px"><table style="min-width:360px"><thead><tr><th>' + esc(t.cYearH) + '</th><th class="n">' + esc(t.cDonH) + '</th><th class="n">' + esc(t.dHI) + '</th></tr></thead><tbody>' + c.byStartYear.map(function (x) { return '<tr><td>' + x.year + '</td><td class="n">' + x.donors + '</td><td class="n">' + (x.withheld ? '<span class="sub">' + esc(t.cWith) + '</span>' : x.median.toFixed(0)) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    box.innerHTML = h;
+  }).catch(function () { cohortLoaded = false; box.innerHTML = '<p class="note">' + esc(t.cErr) + '</p>'; });
+}
+function loadGap() {
+  if (gapLoaded) return; gapLoaded = true;
+  var t = T[L()], box = $('gapBox');
+  fetch('data/categories.json?v=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('none'); return r.json(); }).then(function (d) {
+    var res = HoldIndex.investorGap(d), pc = function (v) { return v == null ? '–' : (v * 100).toFixed(1) + '%'; }, gp = function (v) { return v == null ? '–' : '<span class="' + (v < -0.0005 ? 'neg' : v > 0.0005 ? 'pos' : '') + '">' + (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(1) + '%</span>'; };
+    var ok = res.filter(function (x) { return x.enough; }), rest = res.filter(function (x) { return !x.enough; });
+    var h = '<div class="tw"><table class="wide"><thead><tr><th>' + esc(t.gCat) + '</th><th class="n">' + esc(t.gWin) + '</th><th class="n">' + esc(t.gCatR) + '</th><th class="n">' + esc(t.gInvR) + '</th><th class="n">' + esc(t.gGap) + '</th><th class="n">' + esc(t.gRecent) + '</th></tr></thead><tbody>' +
+      ok.map(function (x) { var f = x.full; return '<tr><td>' + esc(x.category) + '<div class="sub">' + esc(f.from) + ' to ' + esc(f.to) + (x.breaks.length && f.from !== d.months[0] ? ' · ' + esc(t.gBreak.replace('{a}', x.breaks[x.breaks.length - 1])) : '') + '</div></td><td class="n">' + f.months + '</td><td class="n">' + pc(f.categoryReturn) + '</td><td class="n">' + pc(f.investorReturn) + '</td><td class="n">' + gp(f.gap) + '</td><td class="n">' + (x.recent ? gp(x.recent.gap) : '–') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    if (rest.length) h += '<p class="note"><b>' + esc(t.gOut) + ':</b> ' + rest.map(function (x) { return esc(x.category) + ' (' + esc(x.excluded || t.gShort) + ')'; }).join('; ') + '</p>';
+    h += '<p class="note" style="margin-bottom:0">' + esc(t.gSrc.replace('{a}', d.months[0]).replace('{b}', d.months[d.months.length - 1]).replace('{c}', d.updated)) + '</p>';
+    box.innerHTML = h;
+  }).catch(function () { gapLoaded = false; box.innerHTML = '<p class="note">' + esc(t.gNone) + '</p>'; });
+}
 
 // ---------- result card (image) ----------
 function card(lines, big, bigCls, file) {

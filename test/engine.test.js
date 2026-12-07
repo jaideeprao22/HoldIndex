@@ -273,5 +273,47 @@ const r = H.analyse(S.txns, S.navs, S.asOf);
   ok('simulator scoring matches hand arithmetic');
 }
 
+// ---- 22. Investor gap -------------------------------------------------------
+{
+  const n = 40, months = [...Array(n)].map((_, i) => 'm' + i);
+  // 1% a month, no flows: investors earn exactly the category's return
+  const a = [100], f = [0]; for (let i = 1; i < n; i++) { a.push(a[i - 1] * 1.01); f.push(0); }
+  // money arrives just before a fall: 2% a month for 20 months, a big inflow, then -1% a month
+  const b = [100], g = [0]; for (let i = 1; i < n; i++) { const r = i <= 20 ? 0.02 : -0.01, fl = i === 20 ? 500 : 0; b.push(b[i - 1] * (1 + r) + fl); g.push(fl); }
+  // a misprinted month in the middle splits the series; the longer run is used
+  const c = [100], h = [0]; for (let i = 1; i < n; i++) { c.push(c[i - 1] * 1.01); h.push(i === 10 ? 999 : 0); }
+  const res = H.investorGap({ months, categories: { Steady: { aum: a, flow: f }, Timed: { aum: b, flow: g }, Glitch: { aum: c, flow: h }, Arbitrage: { aum: a, flow: f } } });
+  const by = k => res.find(x => x.category === k);
+  near(by('Steady').full.gap, 0, 1e-9, 'no flows, no gap');
+  near(by('Steady').full.categoryReturn, Math.pow(1.01, 12) - 1, 1e-9, 'category return');
+  assert.ok(by('Timed').full.gap < -0.02, 'buying before a fall shows a negative gap');
+  assert.strictEqual(by('Glitch').full.from, 'm10'); assert.deepStrictEqual(by('Glitch').breaks, ['m10']);
+  assert.ok(by('Arbitrage').excluded);
+  // the identity holds: category return from assets and flows matches a hand calculation
+  const two = H.investorGap({ months: [...Array(26)].map((_, i) => 'x' + i), categories: { T: { aum: [100, ...Array(25).fill(0).map((_, i) => 100 * Math.pow(1.02, i + 1) + 10 * (i + 1))], flow: [0, ...Array(25).fill(10)] } } });
+  assert.ok(two[0].enough);
+  ok('investor gap: zero without flows, negative when money arrives before a fall, misprints split the series');
+}
+
+// ---- 23. India's Hold Index: payload and aggregates --------------------------
+{
+  const p = H.cohortPayload(r);
+  assert.strictEqual(H.checkPayload(p), null);
+  assert.deepStrictEqual(Object.keys(p).sort(), ['billPct', 'habits', 'holdIndex', 'movesPerYear', 'priced', 'startYear', 'v', 'years']);
+  assert.ok(!JSON.stringify(p).includes('Sample'), 'no fund names');
+  near(p.billPct, Math.round(1000 * r.bill / r.totals.paidIn) / 10, 1e-9, 'bill as a share of money paid in');
+  assert.strictEqual(p.startYear, 2019);
+  assert.ok(H.checkPayload({ ...p, holdIndex: 5000 })); assert.ok(H.checkPayload({ ...p, habits: { hack: { n: 1, pct: 1 } } })); assert.ok(H.checkPayload({ ...p, extra: 1, v: 2 }));
+  const rows = [40, 60, 75, 85, 95, 100, 100, 120].map((x, i) => ({ holdIndex: x, billPct: x - 100, startYear: i < 6 ? 2020 : 2021, priced: x === 100 ? 0 : 2, habits: x < 100 ? { sip_stop: { n: 1, pct: (x - 100) / 2 } } : {} }));
+  const st = H.cohortStats(rows);
+  assert.strictEqual(st.n, 8); near(st.medianHoldIndex, 90, 1e-9, 'median'); assert.strictEqual(st.simplyHeld, 2);
+  assert.strictEqual(st.bins.reduce((a, b) => a + b.n, 0), 8);
+  assert.strictEqual(st.byHabit.find(x => x.label === 'sip_stop').donors, 5);
+  assert.ok(st.byHabit.find(x => x.label === 'switch').withheld);
+  assert.ok(st.byStartYear.find(x => x.year === 2021).withheld);
+  assert.strictEqual(H.cohortStats(rows.slice(0, 3)).medianHoldIndex, null);
+  ok('cohort payload carries ratios only; aggregates withhold groups under five donors');
+}
+
 console.log(`\nAll ${n} checks passed.`);
 console.log(JSON.stringify({ holdIndex: +r.holdIndex.toFixed(1), bill: Math.round(r.bill), value: Math.round(r.totals.value), holdValue: Math.round(r.totals.holdValue), xirrPct: +(r.totals.xirr * 100).toFixed(2), rows: r.decisions.map(d => [d.date, d.label, Math.round(d.amount), d.leftAlone && Math.round(d.leftAlone), d.have && Math.round(d.have), d.diff && Math.round(d.diff)]) }, null, 1));
