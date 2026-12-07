@@ -1,5 +1,7 @@
 # HoldIndex
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24946244.svg)](https://doi.org/10.5281/zenodo.24946244)
+
 **HoldIndex: India's first open-source index that prices every mutual fund investor decision against simply holding. MIT License.**
 
 Most portfolio tools tell an investor what their funds returned. HoldIndex answers a different question: *what did my own decisions cost or earn me, compared with leaving the money alone?* It reads a transaction history, prices every sale, switch and stopped SIP against simply holding, and reports the result as a decision-by-decision ledger, a rupee "behaviour bill" and one number out of 100, the **Hold Index**.
@@ -8,6 +10,7 @@ Most portfolio tools tell an investor what their funds returned. HoldIndex answe
 - Author: **Dr. Jaideep Rao M.**
 - Licence: **MIT License**
 - Live site: **https://holdindex.jaideeprao.com**
+- DOI (all versions): **[10.5281/zenodo.24946244](https://doi.org/10.5281/zenodo.24946244)** · v0.6.0: [10.5281/zenodo.24946245](https://doi.org/10.5281/zenodo.24946245)
 
 ## Two tools in one
 
@@ -125,6 +128,10 @@ Twenty-eight checks, including: one switch against hand arithmetic; flat prices 
 ## Running India's Hold Index
 
 The donations are stored through a small server function (`api/cohort.js`) in a Postbase project. Set one environment variable in Vercel: `POSTBASE_SERVICE_KEY` (and `POSTBASE_URL` if the database is not at https://db.clinoble.com). The table is created on first use. Until the key is set, the site says the cohort is being set up.
+
+## How to cite
+
+Jaideep Rao M. HoldIndex: India's first open-source index that prices every mutual fund investor decision against simply holding. Zenodo; 2026. doi:10.5281/zenodo.24946244
 
 ## Licence
 
