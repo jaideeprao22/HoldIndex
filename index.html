@@ -108,6 +108,7 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
     <button class="tab on" data-pane="mine" data-en="My decisions">My decisions</button>
     <button class="tab" data-pane="crash" data-en="Crash-test a fund">Crash-test a fund</button>
     <button class="tab" data-pane="more" data-en="More fund tests">More fund tests</button>
+    <button class="tab" data-pane="labs">Decision labs</button>
     <button class="tab" data-pane="sim" data-en="Crash simulator">Crash simulator</button>
     <button class="tab" data-pane="india" data-en="India's investors">India's investors</button>
     <button class="tab" data-pane="method" data-en="How it is priced">How it is priced</button>
@@ -209,6 +210,24 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
         <h2 data-en="The bill in time">The bill in time</h2>
         <div class="kpis" id="timeKpis"></div>
       </section>
+      <section class="card" id="actCard" style="display:none">
+        <h2>The cost of acting today</h2>
+        <p class="note" style="margin-top:0">If you sold or switched each fund you still hold today: the tax and exit load that would be paid now, and how much more a year a new fund would need to earn for the move to end level with simply holding.</p>
+        <div class="kpis" id="actKpis"></div>
+        <div class="tw" style="margin-top:12px"><table class="wide"><thead><tr><th>Fund</th><th class="n">Value today</th><th class="n">Tax now</th><th class="n">Exit load now</th><th class="n">Cost, share of value</th><th class="n">Extra yearly return needed: 1 / 3 / 5 years</th></tr></thead><tbody id="actRows"></tbody></table></div>
+        <p class="note" style="margin-bottom:0" id="actNote"></p>
+      </section>
+      <section class="card noprint" id="planCard" style="display:none">
+        <h2>The commission ledger</h2>
+        <p class="note" style="margin-top:0">Every rupee you put in, took out or switched, replayed on the same dates in each fund's Direct plan. The difference today is what choosing the Regular plan cost. Funds that are already Direct plans have no twin.</p>
+        <div class="row"><button class="btn alt" id="planFind">Find the Direct plans</button></div>
+        <div class="loading" id="loadPlan"><b>Loading</b><span>.</span><span>.</span><span>.</span></div>
+        <div id="errPlan" class="err" style="display:none"></div>
+        <div class="tw" style="margin-top:12px;display:none" id="planPick"><table class="wide"><thead><tr><th>Your fund</th><th>Twin plan (scheme code, editable)</th></tr></thead><tbody id="planPickRows"></tbody></table>
+          <div class="row" style="margin-top:10px"><button class="btn" id="planRun">Price the plan choice</button></div></div>
+        <div id="planOut" style="display:none;margin-top:12px"><div class="kpis" id="planKpis"></div>
+          <div class="tw" style="margin-top:12px"><table class="wide"><thead><tr><th>Fund</th><th class="n">Value today</th><th class="n">Same decisions in the twin</th><th class="n">Difference</th></tr></thead><tbody id="planRows"></tbody></table></div></div>
+      </section>
       <section class="card noprint" id="donateCard" style="display:none">
         <h2 data-en="Add your result to India's Hold Index">Add your result to India's Hold Index</h2>
         <p class="note" style="margin-top:0" data-en="India's Hold Index pools anonymous results from investors who choose to share them, so everyone can see how Indian investors' decisions compare with simply holding. Only the figures below are sent: no name, no contact details, no rupee amounts, no fund names and no dates finer than a year.">India's Hold Index pools anonymous results from investors who choose to share them, so everyone can see how Indian investors' decisions compare with simply holding. Only the figures below are sent: no name, no contact details, no rupee amounts, no fund names and no dates finer than a year.</p>
@@ -260,9 +279,13 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
       <div class="row" style="margin-top:14px">
         <button class="btn" id="crashBtn" data-en="Run the crash test">Run the crash test</button>
         <button class="btn alt" id="crashSample" data-en="Try it on the sample fund">Try it on the sample fund</button>
+        <button class="btn alt sm" id="crashLink">Copy a link to this test</button>
+        <button class="btn alt sm" id="crashEmbed">Embed on your site</button>
       </div>
       <div class="loading" id="load2"><b data-en="Loading">Loading</b><span>.</span><span>.</span><span>.</span></div>
       <div id="err2" class="err" style="display:none"></div>
+      <div id="linkMsg2" class="note" style="display:none"></div>
+      <div id="embedBox" class="note" style="display:none;margin-top:10px"><b>Paste this on any web page to show this fund's crash test, kept up to date:</b><textarea id="embedCode" readonly style="width:100%;height:84px;margin-top:6px;font-family:JetBrains Mono,monospace;font-size:12px"></textarea></div>
     </section>
     <div id="crashRep" style="display:none">
       <section class="card">
@@ -326,9 +349,11 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
       <div class="row" style="margin-top:14px">
         <button class="btn" id="moreBtn" data-en="Run the four tests">Run the four tests</button>
         <button class="btn alt" id="moreSample" data-en="Try on the sample fund">Try on the sample fund</button>
+        <button class="btn alt sm" id="moreLink">Copy a link to this test</button>
       </div>
       <div class="loading" id="load3"><b data-en="Loading">Loading</b><span>.</span><span>.</span><span>.</span></div>
       <div id="err3" class="err" style="display:none"></div>
+      <div id="linkMsg3" class="note" style="display:none"></div>
     </section>
     <div id="moreRep" style="display:none">
       <section class="card">
@@ -356,6 +381,101 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
         <p class="note" style="margin-bottom:0" data-en="Index 100 means the fund did the same as simply holding the reference fund from the same day; above 100 means it did better.">Index 100 means the fund did the same as simply holding the reference fund from the same day; above 100 means it did better.</p>
       </section>
     </div>
+  </div>
+
+  <!-- ===================== DECISION LABS ===================== -->
+  <div class="pane" id="pane-labs">
+    <section class="card noprint">
+      <h2>Decision labs</h2>
+      <div class="howto">
+        <h3>How to use the labs</h3>
+        <span>Pick one fund and press “Run the labs”. Each lab replays one common decision on every past start date in the fund's real record and prices it against simply holding: lump sum or STP, which SIP date, how long it took to beat a fixed deposit, and the Regular plan against its Direct twin. The rebalance lab and the winner-chase lab below take two or more funds.</span>
+        <div class="m"><span class="tag">TIP</span><span>Use a Growth plan with a long record. For the Regular-against-Direct lab, pick the Regular plan; the Direct twin is found for you and can be changed.</span></div>
+      </div>
+      <div class="row"><input id="q5" type="search" style="flex:1;min-width:220px" placeholder="Type a fund name"><button class="btn alt" id="q5Btn">Search</button></div>
+      <div id="q5Out" class="hits note" style="margin-top:6px;max-height:230px;overflow:auto"></div>
+      <div class="rulegrid" style="margin-top:12px">
+        <div><label>Fund (scheme code)</label><input id="lFund" class="fundbox"></div>
+        <div><label>Yearly interest on the liquid fund in the STP (%)</label><input id="lLiq" type="number" value="6.5" step="0.25" min="0" max="12"></div>
+        <div><label>Years each STP start is valued after</label><select id="lHor"><option>1</option><option selected>3</option><option>5</option></select></div>
+        <div><label>Fixed deposit yearly rate (%)</label><input id="lFd" type="number" value="7" step="0.25" min="0" max="15"></div>
+        <div><label>Direct twin (scheme code, optional)</label><input id="lTwin" class="fundbox" placeholder="found for you if left empty"></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="labBtn">Run the labs</button>
+        <button class="btn alt" id="labSample">Try on the sample fund</button>
+        <button class="btn alt sm" id="labLink">Copy a link to this test</button>
+      </div>
+      <div class="loading" id="load5"><b>Loading</b><span>.</span><span>.</span><span>.</span></div>
+      <div id="err5" class="err" style="display:none"></div>
+      <div id="linkMsg5" class="note" style="display:none"></div>
+    </section>
+    <div id="labRep" style="display:none">
+      <section class="card">
+        <h2>Lump sum or STP</h2>
+        <p id="stpLead" class="note" style="margin-top:0"></p>
+        <div class="tw"><table class="wide"><thead><tr><th>Money moved across over</th><th class="n">Start dates tested</th><th class="n">Lump sum came out ahead</th><th class="n">Middle difference</th><th class="n">Worst / best</th><th class="n">Started after a 10% fall: lump sum ahead</th></tr></thead><tbody id="stpRows"></tbody></table></div>
+        <p class="note" style="margin-bottom:0">A positive difference means the lump sum ended with more than the STP. Each transfer buys at the fund's price on the first trading day on or after its date. Tax on the liquid fund's interest and exit loads are left out, which flatters the STP slightly.</p>
+      </section>
+      <section class="card">
+        <h2>SIP date lab</h2>
+        <p id="sdLead" class="note" style="margin-top:0"></p>
+        <div class="chart" id="c5" style="height:220px"><canvas></canvas><div class="tip"></div></div>
+        <div class="legend"><span><i style="background:#10243a"></i><span>Value today of the same SIP placed on each day of the month (1 to 28)</span></span></div>
+        <div class="kpis" id="sdKpis" style="margin-top:10px"></div>
+      </section>
+      <section class="card">
+        <h2>The FD line</h2>
+        <p id="fdLead" class="note" style="margin-top:0"></p>
+        <div class="tw"><table style="min-width:520px"><thead><tr><th>Held for</th><th class="n">Start dates tested</th><th class="n">Beat the FD</th><th class="n">Middle lead over the FD, a year</th><th class="n">Worst yearly return</th></tr></thead><tbody id="fdRows"></tbody></table></div>
+        <p class="note" style="margin-bottom:0">Before tax on both sides. FD interest is taxed every year at your slab rate, while fund gains are taxed only on sale, so after tax the fund's lead is usually larger.</p>
+      </section>
+      <section class="card">
+        <h2>Regular plan against its Direct twin</h2>
+        <p id="rdLead" class="note" style="margin-top:0"></p>
+        <div class="kpis" id="rdKpis"></div>
+      </section>
+    </div>
+
+    <section class="card noprint">
+      <h2>Rebalance lab</h2>
+      <p class="note" style="margin-top:0">An equity fund and a debt fund in a fixed mix. Simply held, the mix drifts; the lab prices bringing it back every year, or whenever it drifts past a band, against simply holding. It starts with UTI Nifty 50 Index Fund and HDFC Corporate Bond Fund (Direct, Growth); change either code.</p>
+      <div class="rulegrid">
+        <div><label>Equity fund (scheme code)</label><input id="rbEq" class="fundbox" value="120716"></div>
+        <div><label>Debt fund (scheme code)</label><input id="rbDebt" class="fundbox" value="118987"></div>
+        <div><label>Equity share (%)</label><input id="rbW" type="number" value="60" min="5" max="95"></div>
+        <div><label>Band for band rebalancing (percentage points)</label><input id="rbBand" type="number" value="5" min="1" max="30"></div>
+      </div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="rbBtn">Run the rebalance lab</button><button class="btn alt" id="rbSample">Try on the sample funds</button></div>
+      <div class="loading" id="load6"><b>Loading</b><span>.</span><span>.</span><span>.</span></div>
+      <div id="err6" class="err" style="display:none"></div>
+      <div id="rbOut" style="display:none;margin-top:12px">
+        <p id="rbLead" class="note"></p>
+        <div class="chart" id="c6"><canvas></canvas><div class="tip"></div></div>
+        <div class="legend"><span><i style="background:#10243a"></i><span>Simply held</span></span><span><i style="background:#0b7a4b"></i><span>Rebalanced every year</span></span><span><i style="background:#b8860b"></i><span>Rebalanced at the band</span></span></div>
+        <div class="tw" style="margin-top:12px"><table class="wide"><thead><tr><th>Approach</th><th class="n">Times rebalanced</th><th class="n">Value today</th><th class="n">Yearly return</th><th class="n">Deepest fall</th><th class="n">Equity share at the end</th><th class="n">Index against simply holding</th></tr></thead><tbody id="rbRows"></tbody></table></div>
+        <p class="note" style="margin-bottom:0">Tax and exit load on rebalancing sales are left out, so the rebalanced figures are the best case.</p>
+      </div>
+    </section>
+
+    <section class="card noprint">
+      <h2>Winner-chase lab</h2>
+      <p class="note" style="margin-top:0">Two to six funds of the same kind. Every year, all the money moves into the fund with the best return over the year just gone. The lab prices that against simply holding each fund, and against chasing last year's worst fund instead.</p>
+      <div class="rulegrid">
+        <div style="grid-column:1/-1"><label>Funds (scheme codes, comma separated)</label><input id="chList" placeholder="e.g. 122639, 118955, 120465"></div>
+      </div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="chBtn">Run the winner-chase lab</button><button class="btn alt" id="chSample">Try on the sample funds</button></div>
+      <div class="loading" id="load7"><b>Loading</b><span>.</span><span>.</span><span>.</span></div>
+      <div id="err7" class="err" style="display:none"></div>
+      <div id="chOut" style="display:none;margin-top:12px">
+        <p id="chLead" class="note"></p>
+        <div class="kpis" id="chKpis"></div>
+        <div class="tw" style="margin-top:12px"><table class="wide"><thead><tr><th>Simply held</th><th class="n">Value today</th><th class="n">Yearly return</th></tr></thead><tbody id="chHeld"></tbody></table></div>
+        <h3 class="s">Each year's pick when chasing the winner</h3>
+        <div class="tw"><table class="wide"><thead><tr><th>From</th><th>Fund picked</th><th class="n">Its return the year before</th><th class="n">Its return the year after</th></tr></thead><tbody id="chPicks"></tbody></table></div>
+        <p class="note" style="margin-bottom:0">Tax and exit load on each yearly switch are left out, so the chase figures are the best case.</p>
+      </div>
+    </section>
   </div>
 
   <!-- ===================== SIMULATOR ===================== -->
@@ -417,6 +537,19 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
       <p class="note" style="margin-top:0" data-en="For each kind of fund, the yearly return of the funds themselves against the yearly return of the money investors actually put in and took out, worked out from SEBI's monthly figures on assets and net inflows. A negative gap means money tended to arrive before weaker months and leave before stronger ones.">For each kind of fund, the yearly return of the funds themselves against the yearly return of the money investors actually put in and took out, worked out from SEBI's monthly figures on assets and net inflows. A negative gap means money tended to arrive before weaker months and leave before stronger ones.</p>
       <div id="gapBox"><div class="loading" style="display:block"><b data-en="Loading">Loading</b><span>.</span><span>.</span><span>.</span></div></div>
     </section>
+    <section class="card">
+      <h2>The lock-in experiment</h2>
+      <p class="note" style="margin-top:0">ELSS (tax-saver) money cannot be taken out for three years. Every other diversified equity category can be sold any day. Comparing their investor gaps shows what being unable to sell did for investors' returns, from SEBI's own figures.</p>
+      <div id="lockBox"><div class="loading" style="display:block"><b>Loading</b><span>.</span><span>.</span><span>.</span></div></div>
+    </section>
+    <section class="card">
+      <h2>Investor gap through time</h2>
+      <p class="note" style="margin-top:0">For one category, the gap between investors' return and the funds' own return over each trailing 12 months. Dips show the stretches when money arrived before weak months or left before strong ones.</p>
+      <div class="row"><select id="gtCat" style="flex:1;min-width:220px"></select></div>
+      <div class="chart" id="c7" style="margin-top:10px"><canvas></canvas><div class="tip"></div></div>
+      <div class="legend"><span><i style="background:#b3261e"></i><span>Gap over the trailing 12 months (investors' return minus the funds' return)</span></span></div>
+      <p class="note" style="margin-bottom:0" id="gtNote"></p>
+    </section>
   </div>
 
   <!-- ===================== METHOD ===================== -->
@@ -459,6 +592,18 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
         <li data-en="Equity-fund rates are used, before cess: from 23 July 2024, 20% on gains from units held up to 12 months and 12.5% on longer-held gains above ₹1.25 lakh in a financial year; before that date, 15% and 10% above ₹1 lakh.">Equity-fund rates are used, before cess: from 23 July 2024, 20% on gains from units held up to 12 months and 12.5% on longer-held gains above ₹1.25 lakh in a financial year; before that date, 15% and 10% above ₹1 lakh.</li>
         <li data-en="These amounts are shown beside the bill and kept out of it, because tax on a gain is paid sooner by selling but is still owed later by holding. Exit load is a pure cost of moving.">These amounts are shown beside the bill and kept out of it, because tax on a gain is paid sooner by selling but is still owed later by holding. Exit load is a pure cost of moving.</li>
         <li data-en="Debt funds are taxed differently, sales before April 2018 are estimated at the 2018 to 2024 rates, and exit loads vary by fund, so treat these as estimates.">Debt funds are taxed differently, sales before April 2018 are estimated at the 2018 to 2024 rates, and exit loads vary by fund, so treat these as estimates.</li>
+      </ul>
+      <h3 class="s">Batch 2: acting today, plans, labs and the lock-in experiment</h3>
+      <ul class="rules">
+        <li>The cost of acting today: your lots are rebuilt first-in, first-out. Selling everything in a fund today is taxed at the equity rates in force today (20% on gains from units held up to 12 months, 12.5% on longer-held gains above ₹1.25 lakh), plus the exit load on units bought within the last year. The extra yearly return is the rate a new fund must beat the old one by so that switching today ends level with holding after 1, 3 or 5 years, with long-term tax, after one year's exemption, paid at the end on both sides. The old fund is assumed to keep earning its own yearly return of the last five years. A figure at or below zero means the cost is recovered by the exemption alone.</li>
+        <li>The commission ledger: every purchase, sale and switch is replayed with the same rupees on the same dates in the twin scheme you confirm, normally the Direct plan of the same fund and option. Funds with no twin are replayed in themselves.</li>
+        <li>Lump sum or STP: on the first day of every month in the record, a lump sum goes in at once; the STP parks the same money in a liquid fund at the yearly rate you set and moves equal parts across on the same day each month. Both are valued after the chosen number of years.</li>
+        <li>SIP date lab: the same monthly SIP placed on each day from 1 to 28, buying at the first NAV on or after that day, over the whole record and over every past five-year window.</li>
+        <li>The FD line: every monthly start date, held for each period, against a fixed deposit at the rate you set, before tax. The headline is the shortest holding period after which at least 95% of start dates beat the FD.</li>
+        <li>Rebalance lab: a lump sum split between the two funds on the first day both have a price. Yearly rebalancing resets the mix on each anniversary; band rebalancing resets it on the first day the equity share drifts past the band.</li>
+        <li>Winner-chase lab: starts one year after the youngest fund's first price, so every fund has a year's return to compare. Each year all the money goes to the fund with the best (or worst) return over the previous 12 months.</li>
+        <li>The lock-in experiment: ELSS's investor gap compared with the median of eight open diversified equity categories over the same SEBI months. ELSS money also arrives mostly in January to March for tax reasons, so the calendar shapes its timing as well as the lock-in.</li>
+        <li>Investor gap through time: the same method as the category table, over each trailing 12 months, only inside unbroken stretches of SEBI figures.</li>
       </ul>
       <h3 class="s" data-en="Limits">Limits</h3>
       <ul class="rules">

@@ -24,7 +24,18 @@ Most portfolio tools tell an investor what their funds returned. HoldIndex answe
    - **Every category's investor gap:** for each kind of fund, the funds' own yearly return against the yearly return of the money investors actually put in and took out, from SEBI's monthly figures on assets and net inflows since April 2020. A GitHub workflow re-reads SEBI's pages on the 14th of every month and updates `data/categories.json`.
    - **India's Hold Index:** investors can add their own anonymised result (ratios and counts only: no name, contact, rupee amount, fund name or date finer than a year). The tab shows the national median and spread, and withholds any group under five people. Each donor gets a removal code.
 
-The report on your own history also carries a **reason diary** (the bill split by the reason you gave for each decision), **the bill in time** (months of SIP, and extra time needed to catch up) and a **calm twin log** kept on the device.
+6. **Decision labs** (new in 0.6.0). Each lab replays one common decision on every past start date in a fund's real record:
+   - **Lump sum or STP:** a lump sum put in at once against the same money moved across from a liquid fund over 3, 6 or 12 months, with the subset of starts made after a 10% fall.
+   - **SIP date lab:** the same SIP on each day of the month from 1 to 28, over the whole record and every five-year window.
+   - **The FD line:** for each holding period, how often the fund beat a fixed deposit, and the shortest period after which at least 95% of start dates did.
+   - **Regular plan against its Direct twin:** the twin is found automatically from the scheme name.
+   - **Rebalance lab:** an equity-debt mix simply held against yearly and band rebalancing.
+   - **Winner-chase lab:** moving every year into last year's best fund (or worst) against simply holding each.
+7. **Links and embeds.** Every fund test has a shareable link that reruns it, and the crash test can be embedded on any web page through `embed.html?fund=CODE&fall=15`.
+
+India's investors also shows **the lock-in experiment** (ELSS money, locked for three years, against eight open equity categories, from SEBI's figures) and **every category's investor gap through time** over trailing 12-month windows.
+
+The report on your own history also carries **the cost of acting today** (tax and exit load if each holding were sold now, and the extra yearly return a new fund would need for a switch to end level with holding after 1, 3 and 5 years), **the commission ledger** (the same rupees on the same dates in each fund's Direct plan), a **reason diary** (the bill split by the reason you gave for each decision), **the bill in time** (months of SIP, and extra time needed to catch up) and a **calm twin log** kept on the device.
 
 ## What it produces
 
@@ -82,6 +93,14 @@ console.log(result.holdIndex, result.bill, result.decisions, result.series);
 
 const crash = HoldIndex.crashTest(navSeries, { fallPct: 15 });
 console.log(crash.summary, crash.episodes);
+
+// batch 2
+HoldIndex.exitToday(transactions, navs, '2026-11-30');      // tax, exit load and switch hurdle per holding
+HoldIndex.twinReplay(transactions, navs, directNavs, '2026-11-30'); // same rupees in the Direct plans
+HoldIndex.stpLab(navSeries); HoldIndex.sipDates(navSeries); HoldIndex.fdLine(navSeries, { fdPct: 7 });
+HoldIndex.rebalanceLab(equitySeries, debtSeries, { equityPct: 60 });
+HoldIndex.chaseLab([{ name, series }, ...]);
+HoldIndex.lockInStudy(categoriesJson); HoldIndex.gapTimeline(categoriesJson, 'Mid Cap');
 ```
 
 ## Checks
@@ -90,7 +109,7 @@ console.log(crash.summary, crash.episodes);
 node test/engine.test.js
 ```
 
-Twenty-three checks, including: one switch against hand arithmetic; flat prices giving a bill of exactly zero; and a rebuilt portfolio (the same investor with the switch, the round trip and the SIP stop removed) arriving at the engine's "left alone" value by a separate route; decision paths and the crash test against hand arithmetic.
+Twenty-eight checks, including: one switch against hand arithmetic; flat prices giving a bill of exactly zero; a rebuilt portfolio (the same investor with the switch, the round trip and the SIP stop removed) arriving at the engine's "left alone" value by a separate route; decision paths and the crash test against hand arithmetic; short-term tax, exit load and the switch hurdle; the Direct-plan replay; and the labs on flat and steady prices, where the answer is known in advance.
 
 ## Limits
 
