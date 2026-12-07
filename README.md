@@ -13,6 +13,15 @@ Most portfolio tools tell an investor what their funds returned. HoldIndex answe
 1. **My decisions.** Enter a transaction history (row by row, as a monthly SIP run, or by CSV) and get every decision priced.
 2. **Crash-test a fund.** Pick any fund in India. HoldIndex finds every fall in its real price record and prices two reactions against simply holding: selling on the day the fall crossed the line and coming back 6 or 12 months later, stopping a monthly SIP for 12 months, and switching to another fund of your choice. It also shows how every past holding period of 1, 3, 5, 7 and 10 years ended, and compares up to four funds side by side. It needs no statement and no login.
 
+3. **More fund tests.** Four further tests on any fund's real record:
+   - **Before-You-Act Mirror:** every past day the fund stood as far below its high as it does today, and how selling or holding ended from those days.
+   - **The Scare Ledger:** what selling on nine of India's most frightening market days (2008 to 2024) cost by today.
+   - **Tactic Lab:** four popular rules (book profit at +20%, stop-loss at 10%, wait for a dip, pause at highs) against a plain SIP that is simply held.
+   - **Launch Ledger:** the fund against simply holding a reference index fund from its first day.
+4. **Crash Flight Simulator.** A real fall from a real fund, replayed with the name and dates hidden. You choose to hold, sell or stop the SIP; the reveal shows the cost and your panic threshold.
+
+The report on your own history also carries a **reason diary** (the bill split by the reason you gave for each decision), **the bill in time** (months of SIP, and extra time needed to catch up) and a **calm twin log** kept on the device.
+
 ## What it produces
 
 | Output | What it is |
@@ -77,7 +86,7 @@ console.log(crash.summary, crash.episodes);
 node test/engine.test.js
 ```
 
-Sixteen checks, including: one switch against hand arithmetic; flat prices giving a bill of exactly zero; and a rebuilt portfolio (the same investor with the switch, the round trip and the SIP stop removed) arriving at the engine's "left alone" value by a separate route; decision paths and the crash test against hand arithmetic.
+Twenty-one checks, including: one switch against hand arithmetic; flat prices giving a bill of exactly zero; and a rebuilt portfolio (the same investor with the switch, the round trip and the SIP stop removed) arriving at the engine's "left alone" value by a separate route; decision paths and the crash test against hand arithmetic.
 
 ## Limits
 
