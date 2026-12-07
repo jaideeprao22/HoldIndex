@@ -723,5 +723,253 @@
     return { from: iso(t0), to: iso(t1), paidIn: paid, you: you, hold: hold, diff: you - hold, index: 100 * you / hold, firstExit: firstExit, deepestPct: (1 - lo) * 100 };
   }
 
-  return { analyse: analyse, crashTest: crashTest, holdingOdds: holdingOdds, investorGap: investorGap, irrMonthly: irrMonthly, GAP_EXCLUDED: GAP_EXCLUDED, cohortPayload: cohortPayload, checkPayload: checkPayload, cohortStats: cohortStats, mirror: mirror, tactics: tactics, sinceLaunch: sinceLaunch, scare: scare, simScore: simScore, SCARE_DAYS: SCARE_DAYS, parseCSV: parseCSV, parseDate: parseDate, iso: iso, addMonths: addMonths, xirr: xirr, navOn: navOn, prepNavs: prepNavs, DEFAULTS: DEFAULTS, version: '0.5.0' };
+
+  // =====================================================================
+  // BATCH 2
+  // =====================================================================
+  function opt(c, options) { if (options) Object.keys(options).forEach(function (k) { if (options[k] != null) c[k] = options[k]; }); return c; }
+  function median(v) { if (!v.length) return null; var a = v.slice().sort(function (p, q) { return p - q; }), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
+  // first NAV on or after t (the price a purchase placed on day t actually gets); the last NAV if t is past the record
+  function navNext(series, t) {
+    var lo = 0, hi = series.length - 1;
+    if (t > series[hi][0]) return series[hi][1];
+    while (lo < hi) { var mid = (lo + hi) >> 1; if (series[mid][0] >= t) hi = mid; else lo = mid + 1; }
+    return series[lo][1];
+  }
+  function bisect(f, lo, hi) { var flo = f(lo); if (flo * f(hi) > 0) return null; for (var i = 0; i < 200; i++) { var m = (lo + hi) / 2, fm = f(m); if (flo * fm <= 0) hi = m; else { lo = m; flo = fm; } if (hi - lo < 1e-10) break; } return (lo + hi) / 2; }
+
+  // ---------- 1. The cost of acting today: tax and exit load if a holding is sold now, and the switch hurdle ----------
+  // Rebuilds the investor's lots first-in first-out. For each fund still held, it estimates the tax (equity rates in force
+  // on the valuation date) and exit load of selling everything today, then solves the extra yearly return a new fund must
+  // earn so that switching now ends level with holding after N years, both sides paying long-term tax at the end.
+  function exitToday(rawTxns, rawNavs, asOfIn, options) {
+    var c = opt({ years: [1, 3, 5], growthPct: null, exitLoadPct: DEFAULTS.exitLoadPct, exitLoadDays: DEFAULTS.exitLoadDays, exemptUsed: 0 }, options);
+    var txns = normaliseTxns(rawTxns), navs = prepNavs(rawNavs), asOf = parseDate(asOfIn), lots = {};
+    function nv(f, t) { if (!navs[f] || !navs[f].length) throw new Error('NAV history missing for: ' + f); return navOn(navs[f], t); }
+    function take(f, t, units) { var q = lots[f] || [], need = units; while (need > 1e-9 && q.length) { var u = Math.min(need, q[0].u); q[0].u -= u; need -= u; if (q[0].u <= 1e-9) q.shift(); } }
+    txns.forEach(function (x) {
+      if (x.t > asOf) return;
+      var n = nv(x.fund, x.t);
+      if (x.type === 'buy' || x.type === 'sip') (lots[x.fund] = lots[x.fund] || []).push({ t: x.t, u: x.amount / n, c: n });
+      else { take(x.fund, x.t, x.amount / n); if (x.type === 'switch') { var m = nv(x.toFund, x.t); (lots[x.toFund] = lots[x.toFund] || []).push({ t: x.t, u: x.amount / m, c: m }); } }
+    });
+    var rule = taxRule(asOf), exempt = Math.max(rule.exempt - c.exemptUsed, 0);
+    function own(f) { // the fund's own yearly return over the last five years, or its whole record if shorter
+      if (c.growthPct != null) return c.growthPct / 100;
+      var s = navs[f], a = Math.max(s[0][0], addMonths(asOf, -60)), y = (asOf - a) / (365.25 * DAY);
+      return y < 1 ? 0.10 : Math.pow(navOn(s, asOf) / navOn(s, a), 1 / y) - 1;
+    }
+    function hurdle(V, B, cost, g, N) { // extra yearly return the new fund needs; long-term tax (after one year's exemption) on both sides at the end
+      var lt = rule.lt, ex = rule.exempt, H = V * Math.pow(1 + g, N), hold = H - lt * Math.max(H - B - ex, 0), P = V - cost;
+      if (P <= 0) return null;
+      var x = bisect(function (x) { var S = P * Math.pow(1 + g + x, N); return S - lt * Math.max(S - P - ex, 0) - hold; }, -0.9, 2);
+      return x;
+    }
+    var funds = [], tot = { value: 0, tax: 0, load: 0, st: 0, lt: 0 };
+    Object.keys(lots).forEach(function (f) {
+      var q = lots[f].filter(function (l) { return l.u > 1e-9; }); if (!q.length) return;
+      var n = nv(f, asOf), units = 0, basis = 0, st = 0, lt = 0, loadBase = 0, lockedUnits = 0;
+      q.forEach(function (l) { units += l.u; basis += l.u * l.c; var g = (n - l.c) * l.u; if (asOf - l.t > 365 * DAY) lt += g; else st += g; if (asOf - l.t <= c.exitLoadDays * DAY) loadBase += l.u * n; });
+      var V = units * n; if (V < 1) return;
+      var tax = rule.st * Math.max(st, 0) + rule.lt * Math.max(lt - exempt, 0), load = c.exitLoadPct / 100 * loadBase, cost = tax + load, g = own(f);
+      funds.push({ fund: f, units: units, value: V, costBasis: basis, stGain: st, ltGain: lt, inLoadWindow: loadBase, tax: tax, load: load, cost: cost, costPct: 100 * cost / V, growthUsed: g,
+        hurdles: c.years.map(function (N) { var x = hurdle(V, basis, cost, g, N); return { years: N, extraPct: x == null ? null : 100 * x }; }) });
+      tot.value += V; tot.load += load; tot.st += st; tot.lt += lt;
+    });
+    tot.tax = rule.st * Math.max(tot.st, 0) + rule.lt * Math.max(tot.lt - exempt, 0);
+    tot.cost = tot.tax + tot.load;
+    funds.sort(function (a, b) { return b.value - a.value; });
+    return { asOf: iso(asOf), rates: { st: rule.st, lt: rule.lt, exempt: exempt }, funds: funds, total: tot };
+  }
+
+  // ---------- 2. The commission ledger: the same decisions in the twin (direct) plans ----------
+  // Every rupee the investor put in, took out or switched is replayed on the same dates in a twin scheme
+  // (usually the Direct plan of each Regular-plan fund). The gap today is what the plan choice cost.
+  function twinReplay(rawTxns, rawNavs, twinNavs, asOfIn) {
+    var txns = normaliseTxns(rawTxns), navs = prepNavs(rawNavs), tw = prepNavs(twinNavs), asOf = parseDate(asOfIn);
+    function src(f, twin) { var s = twin && tw[f] && tw[f].length ? tw[f] : navs[f]; if (!s || !s.length) throw new Error('NAV history missing for: ' + f); return s; }
+    var ua = {}, ut = {}, fa = [], ft = [], clamp = 0;
+    function move(book, f, t, amount, twin) { var s = src(f, twin), u = amount / navOn(s, t); book[f] = (book[f] || 0) + u; }
+    function sell(book, f, t, amount, twin) { var s = src(f, twin), u = amount / navOn(s, t); if (u > (book[f] || 0) + 1e-9) { u = Math.max(book[f] || 0, 0); clamp++; } book[f] = (book[f] || 0) - u; return u * navOn(s, t); }
+    txns.forEach(function (x) {
+      if (x.t > asOf) return;
+      if (x.type === 'buy' || x.type === 'sip') { move(ua, x.fund, x.t, x.amount, false); move(ut, x.fund, x.t, x.amount, true); fa.push([x.t, -x.amount]); ft.push([x.t, -x.amount]); }
+      else if (x.type === 'sell') { sell(ua, x.fund, x.t, x.amount, false); var got = sell(ut, x.fund, x.t, x.amount, true); fa.push([x.t, x.amount]); ft.push([x.t, got]); }
+      else { var a = sell(ua, x.fund, x.t, x.amount, false), b = sell(ut, x.fund, x.t, x.amount, true); move(ua, x.toFund, x.t, a, false); move(ut, x.toFund, x.t, b, true); }
+    });
+    var per = [], va = 0, vt = 0;
+    Object.keys(ua).forEach(function (f) {
+      var a = Math.max(ua[f], 0) * navOn(src(f, false), asOf), b = Math.max(ut[f] || 0, 0) * navOn(src(f, true), asOf);
+      if (a < 1 && b < 1) return;
+      per.push({ fund: f, hasTwin: !!(tw[f] && tw[f].length), actual: a, twin: b, diff: b - a });
+      va += a; vt += b;
+    });
+    fa.push([asOf, va]); ft.push([asOf, vt]);
+    fa.sort(function (p, q) { return p[0] - q[0]; }); ft.sort(function (p, q) { return p[0] - q[0]; });
+    var xa = xirr(fa), xt = xirr(ft);
+    return { asOf: iso(asOf), actual: va, twin: vt, diff: vt - va, actualXirr: xa, twinXirr: xt, yearlyGap: xa != null && xt != null ? xt - xa : null, perFund: per.sort(function (p, q) { return q.diff - p.diff; }), clamped: clamp };
+  }
+
+  // ---------- 3. Lump sum or STP: every past start date ----------
+  // A lump sum invested on day one against the same money parked in a liquid fund (at a fixed yearly rate)
+  // and moved across in equal monthly parts over m months. Both are valued horizonMonths after day one.
+  function stpLab(rawSeries, options) {
+    var c = opt({ months: [3, 6, 12], liquidPct: 6.5, horizonMonths: 36, lump: 100000, fallPct: 10 }, options);
+    var s = prepNavs({ f: rawSeries }).f, end = s[s.length - 1][0], starts = [], d = new Date(s[0][0]);
+    for (var t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); addMonths(t, c.horizonMonths) <= end; t = addMonths(t, 1)) starts.push(t);
+    var daily = Math.pow(1 + c.liquidPct / 100, 1 / 365);
+    function peakTo(t) { var mx = 0; for (var i = 0; i < s.length && s[i][0] <= t; i++) if (s[i][0] >= t - 365 * DAY && s[i][1] > mx) mx = s[i][1]; return mx; }
+    var falls = {}; starts.forEach(function (t) { var p = peakTo(t), n = navNext(s, t); falls[t] = p > 0 && (p - n) / p * 100 >= c.fallPct; });
+    var res = c.months.map(function (m) {
+      var diffs = [], fallDiffs = [];
+      starts.forEach(function (t0) {
+        var H = addMonths(t0, c.horizonMonths), nH = navOn(s, H), lump = c.lump / navNext(s, t0) * nH;
+        var cash = c.lump, units = 0, last = t0, part = c.lump / m;
+        for (var k = 0; k < m; k++) {
+          var tk = addMonths(t0, k); cash *= Math.pow(daily, (tk - last) / DAY); last = tk;
+          var mv = k === m - 1 ? cash : Math.min(part, cash); units += mv / navNext(s, tk); cash -= mv;
+        }
+        var stp = units * nH, dp = 100 * (lump / stp - 1);
+        diffs.push(dp); if (falls[t0]) fallDiffs.push(dp);
+      });
+      function sum(v) { return v.length ? { n: v.length, lumpAheadShare: v.filter(function (x) { return x > 0; }).length / v.length, median: median(v), worst: Math.min.apply(null, v), best: Math.max.apply(null, v) } : { n: 0 }; }
+      return { months: m, all: sum(diffs), afterFall: sum(fallDiffs) };
+    });
+    return { from: starts.length ? iso(starts[0]) : null, lastStart: starts.length ? iso(starts[starts.length - 1]) : null, settings: c, results: res };
+  }
+
+  // ---------- 4. SIP date lab: does the day of the month matter? ----------
+  // The same monthly SIP placed on each day from 1 to 28, over the whole record and over every past window of
+  // windowYears. Purchases get the first NAV on or after the chosen day, as real allotments do.
+  function sipDates(rawSeries, options) {
+    var c = opt({ sip: 10000, windowYears: 5 }, options);
+    var s = prepNavs({ f: rawSeries }).f, end = s[s.length - 1][0], d0 = new Date(s[0][0]);
+    var m0 = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1), months = [];
+    for (var t = m0; t + 27 * DAY <= end; t = addMonths(t, 1)) months.push(t); // whole months only, so every day gets the same number of instalments
+    var nEnd = navOn(s, end), W = 12 * c.windowYears, days = [], bestCount = {}, spreads = [];
+    for (var day = 1; day <= 28; day++) bestCount[day] = 0;
+    var unitsAt = {}; // unitsAt[day][i] = units bought in month i
+    for (day = 1; day <= 28; day++) { unitsAt[day] = months.map(function (m) { var tt = m + (day - 1) * DAY; return tt <= end ? c.sip / navNext(s, tt) : 0; }); }
+    for (day = 1; day <= 28; day++) {
+      var u = 0, flows = [];
+      months.forEach(function (m, i) { var tt = m + (day - 1) * DAY; if (tt <= end) { u += unitsAt[day][i]; flows.push([tt, -c.sip]); } });
+      flows.push([end, u * nEnd]);
+      days.push({ day: day, value: u * nEnd, paidIn: (flows.length - 1) * c.sip, xirr: xirr(flows) });
+    }
+    for (var a = 0; a + W < months.length; a++) {
+      var tEnd = months[a + W], nv = navOn(s, tEnd), vals = [];
+      for (day = 1; day <= 28; day++) { var uu = 0; for (var i = a; i < a + W; i++) uu += unitsAt[day][i]; vals.push(uu * nv); }
+      var hi = Math.max.apply(null, vals), lo = Math.min.apply(null, vals);
+      bestCount[vals.indexOf(hi) + 1]++; spreads.push(100 * (hi / lo - 1));
+    }
+    var vs = days.map(function (x) { return x.value; }), hiD = days[vs.indexOf(Math.max.apply(null, vs))], loD = days[vs.indexOf(Math.min.apply(null, vs))];
+    days.forEach(function (x) { x.bestWindows = bestCount[x.day]; });
+    return { from: iso(months[0]), asOf: iso(end), days: days, bestDay: hiD.day, worstDay: loD.day, fullSpreadPct: 100 * (hiD.value / loD.value - 1),
+      windows: spreads.length, windowYears: c.windowYears, medianSpreadPct: median(spreads), maxSpreadPct: spreads.length ? Math.max.apply(null, spreads) : null };
+  }
+
+  // ---------- 5. FD line: how often holding beat a fixed deposit, by holding period ----------
+  function fdLine(rawSeries, options) {
+    var c = opt({ fdPct: 7, yearsList: [1, 2, 3, 5, 7, 10], target: 0.95 }, options);
+    var s = prepNavs({ f: rawSeries }).f, end = s[s.length - 1][0], starts = [s[0][0]], d = new Date(s[0][0]);
+    for (var t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); t <= end; t = addMonths(t, 1)) starts.push(t);
+    var fd = c.fdPct / 100;
+    function at(y) {
+      var r = [];
+      starts.forEach(function (a) { var b = addMonths(a, 12 * y); if (b <= end) r.push(Math.pow(navOn(s, b) / navOn(s, a), 1 / y) - 1); });
+      if (!r.length) return { years: y, n: 0 };
+      var beat = r.filter(function (v) { return v > fd; }).length;
+      return { years: y, n: r.length, beatShare: beat / r.length, medianExcess: median(r) - fd, worst: Math.min.apply(null, r) };
+    }
+    var rows = c.yearsList.map(at), yearsTo = null;
+    for (var y = 1; y <= 15; y++) { var x = at(y); if (x.n < 12) break; if (x.beatShare >= c.target) { yearsTo = y; break; } }
+    return { fdPct: c.fdPct, target: c.target, rows: rows, yearsToTarget: yearsTo };
+  }
+
+  // ---------- 6. Rebalance lab: a held mix against yearly and band rebalancing ----------
+  function rebalanceLab(rawEq, rawDebt, options) {
+    var c = opt({ equityPct: 60, lump: 100000, bandPct: 5 }, options);
+    var e = prepNavs({ f: rawEq }).f, b = prepNavs({ f: rawDebt }).f;
+    var t0 = Math.max(e[0][0], b[0][0]), t1 = Math.min(e[e.length - 1][0], b[b.length - 1][0]);
+    if (t1 - t0 < 400 * DAY) throw new Error('The two price records overlap by less than about a year.');
+    var w = c.equityPct / 100, days = e.filter(function (p) { return p[0] >= t0 && p[0] <= t1; }).map(function (p) { return p[0]; });
+    function run(mode) {
+      var ue = c.lump * w / navOn(e, t0), ub = c.lump * (1 - w) / navOn(b, t0), next = addMonths(t0, 12), n = 0, peak = 0, dd = 0, ser = [], lastM = -1;
+      days.forEach(function (t) {
+        var ve = ue * navOn(e, t), vb = ub * navOn(b, t), v = ve + vb, share = ve / v;
+        var go = mode === 'yearly' ? t >= next : mode === 'band' ? Math.abs(share - w) * 100 > c.bandPct : false;
+        if (go) { ue = v * w / navOn(e, t); ub = v * (1 - w) / navOn(b, t); n++; if (mode === 'yearly') next = addMonths(next, 12); }
+        if (v > peak) peak = v; if (1 - v / peak > dd) dd = 1 - v / peak;
+        var mk = new Date(t).getUTCFullYear() * 12 + new Date(t).getUTCMonth(); if (mk !== lastM) { ser.push([t, v]); lastM = mk; }
+      });
+      var v1 = ue * navOn(e, t1) + ub * navOn(b, t1), yrs = (t1 - t0) / (365.25 * DAY);
+      ser.push([t1, v1]);
+      return { mode: mode, value: v1, cagr: Math.pow(v1 / c.lump, 1 / yrs) - 1, rebalances: n, worstFallPct: 100 * dd, endEquityPct: 100 * ue * navOn(e, t1) / v1, series: ser };
+    }
+    var held = run('held'), yearly = run('yearly'), band = run('band');
+    [yearly, band].forEach(function (x) { x.index = 100 * x.value / held.value; x.diff = x.value - held.value; });
+    held.index = 100; held.diff = 0;
+    return { from: iso(t0), asOf: iso(t1), settings: c, held: held, yearly: yearly, band: band };
+  }
+
+  // ---------- 7. Winner-chase lab: switching each year into last year's best fund ----------
+  function chaseLab(list, options) {
+    var c = opt({ lump: 100000, lookbackMonths: 12, holdMonths: 12 }, options);
+    if (!list || list.length < 2) throw new Error('Pick at least two funds.');
+    var fs = list.map(function (x) { return { name: x.name, s: prepNavs({ f: x.series }).f }; });
+    var t0 = addMonths(Math.max.apply(null, fs.map(function (f) { return f.s[0][0]; })), c.lookbackMonths), t1 = Math.min.apply(null, fs.map(function (f) { return f.s[f.s.length - 1][0]; }));
+    if (addMonths(t0, c.holdMonths) > t1) throw new Error('The funds share less than two years of price record.');
+    function trail(f, t) { return navOn(f.s, t) / navOn(f.s, addMonths(t, -c.lookbackMonths)) - 1; }
+    function strat(pickBest) {
+      var v = c.lump, picks = [], cur = null;
+      for (var t = t0; t < t1; t = addMonths(t, c.holdMonths)) {
+        var r = fs.map(function (f, i) { return { i: i, r: trail(f, t) }; }).sort(function (a, b) { return pickBest ? b.r - a.r : a.r - b.r; })[0];
+        var tEnd = Math.min(addMonths(t, c.holdMonths), t1), f = fs[r.i];
+        if (cur !== null && cur !== r.i) picks[picks.length - 1].switchedAway = true;
+        picks.push({ date: iso(t), fund: f.name, trailingPct: 100 * r.r, periodPct: 100 * (navOn(f.s, tEnd) / navOn(f.s, t) - 1) });
+        v *= navOn(f.s, tEnd) / navOn(f.s, t); cur = r.i;
+      }
+      return { value: v, switches: picks.filter(function (p) { return p.switchedAway; }).length, picks: picks };
+    }
+    var yrs = (t1 - t0) / (365.25 * DAY);
+    var held = fs.map(function (f) { var v = c.lump * navOn(f.s, t1) / navOn(f.s, t0); return { name: f.name, value: v, cagr: Math.pow(v / c.lump, 1 / yrs) - 1 }; });
+    var equal = held.reduce(function (a, h) { return a + h.value; }, 0) / held.length, best = strat(true), worst = strat(false);
+    [best, worst].forEach(function (x) { x.cagr = Math.pow(x.value / c.lump, 1 / yrs) - 1; x.index = 100 * x.value / equal; x.rank = 1 + held.filter(function (h) { return h.value > x.value; }).length; });
+    return { from: iso(t0), asOf: iso(t1), years: yrs, settings: c, held: held.sort(function (a, b) { return b.value - a.value; }), equalHeld: equal, chaseWinner: best, chaseLoser: worst };
+  }
+
+  // ---------- 8 and 9. Investor gap through time, and the ELSS lock-in natural experiment ----------
+  function cleanRuns(months, aum, flow, maxMonthly) {
+    var runs = [], start = null;
+    for (var m = 0; m < months.length; m++) {
+      var ok = aum[m] != null && aum[m] > 0;
+      if (ok && start != null) { var bad = flow[m] == null; if (!bad) { var r = (aum[m] - flow[m]) / aum[m - 1] - 1; if (r > maxMonthly || r < -maxMonthly) bad = true; } if (bad) { runs.push([start, m - 1]); start = m; } }
+      else if (ok) start = m; else if (start != null) { runs.push([start, m - 1]); start = null; }
+    }
+    if (start != null) runs.push([start, months.length - 1]);
+    return runs;
+  }
+  // trailing-window gap for every month of one category (window months, default 12), only inside unbroken runs
+  function gapTimeline(dataset, name, options) {
+    var c = opt({ window: 12, maxMonthly: 0.35 }, options), cat = dataset.categories[name];
+    if (!cat) throw new Error('Unknown category: ' + name);
+    var pts = [];
+    cleanRuns(dataset.months, cat.aum, cat.flow, c.maxMonthly).forEach(function (run) {
+      for (var b = run[0] + c.window; b <= run[1]; b++) { var g = gapWindow(dataset.months, cat.aum, cat.flow, b - c.window, b); pts.push({ month: dataset.months[b], categoryReturn: g.categoryReturn, investorReturn: g.investorReturn, gap: g.gap, netInflow: g.netInflow }); }
+    });
+    return { category: name, window: c.window, excluded: GAP_EXCLUDED[name] || null, points: pts };
+  }
+  var LOCKIN_PEERS = ['Large Cap', 'Large & Mid Cap', 'Multi & Flexi Cap', 'Value & Contra', 'Focused', 'Mid Cap', 'Small Cap', 'Dividend Yield'];
+  function lockInStudy(dataset, options) {
+    var c = opt({ locked: 'ELSS (Tax Saver)', peers: LOCKIN_PEERS }, options);
+    var all = investorGap(dataset), by = {}; all.forEach(function (x) { by[x.category] = x; });
+    var L = by[c.locked]; if (!L || !L.enough) throw new Error('The lock-in category has too few clean months.');
+    var peers = c.peers.filter(function (p) { return by[p] && by[p].enough && by[p].full.gap != null; }).map(function (p) { var x = by[p]; return { category: p, gap: x.full.gap, from: x.full.from, to: x.full.to, recentGap: x.recent ? x.recent.gap : null }; });
+    var med = median(peers.map(function (p) { return p.gap; })), medRecent = median(peers.filter(function (p) { return p.recentGap != null; }).map(function (p) { return p.recentGap; }));
+    var below = peers.filter(function (p) { return p.gap < L.full.gap; }).length;
+    return { locked: { category: c.locked, gap: L.full.gap, from: L.full.from, to: L.full.to, recentGap: L.recent ? L.recent.gap : null }, peers: peers.sort(function (a, b) { return a.gap - b.gap; }),
+      peerMedianGap: med, peerMedianRecentGap: medRecent, lockInAdvantage: med == null ? null : L.full.gap - med, peersBelow: below, peersTotal: peers.length };
+  }
+
+  return { analyse: analyse, crashTest: crashTest, holdingOdds: holdingOdds, investorGap: investorGap, irrMonthly: irrMonthly, GAP_EXCLUDED: GAP_EXCLUDED, cohortPayload: cohortPayload, checkPayload: checkPayload, cohortStats: cohortStats, mirror: mirror, tactics: tactics, sinceLaunch: sinceLaunch, scare: scare, simScore: simScore, SCARE_DAYS: SCARE_DAYS, exitToday: exitToday, twinReplay: twinReplay, stpLab: stpLab, sipDates: sipDates, fdLine: fdLine, rebalanceLab: rebalanceLab, chaseLab: chaseLab, gapTimeline: gapTimeline, lockInStudy: lockInStudy, LOCKIN_PEERS: LOCKIN_PEERS, navNext: navNext, parseCSV: parseCSV, parseDate: parseDate, iso: iso, addMonths: addMonths, xirr: xirr, navOn: navOn, prepNavs: prepNavs, DEFAULTS: DEFAULTS, version: '0.6.0' };
 });

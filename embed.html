@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HoldIndex crash test</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:'Inter Tight',Arial,sans-serif;color:#10243a;background:#fff}
+  .w{border:1px solid #e2e6df;border-radius:14px;padding:16px 18px;max-width:640px}
+  .b{font-weight:800;font-size:20px} .b i{font-style:normal;color:#0b7a4b}
+  .f{font-size:14px;color:#5d6b64;margin:4px 0 12px}
+  .k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .c{background:#f6f8f4;border-radius:10px;padding:10px 12px}
+  .c small{display:block;font-size:12px;color:#5d6b64} .c b{font-family:'JetBrains Mono',monospace;font-size:26px}
+  .neg{color:#b3261e} .pos{color:#0b7a4b} .n{font-size:12px;color:#5d6b64;margin-top:10px}
+  a{color:#0b7a4b;font-weight:600}
+  .ld b{font-weight:600} .ld span{animation:d 1.2s infinite} .ld span:nth-child(3){animation-delay:.2s} .ld span:nth-child(4){animation-delay:.4s}
+  @keyframes d{0%,100%{opacity:.2}50%{opacity:1}}
+</style>
+</head>
+<body>
+<div class="w" id="w">
+  <div class="b">Hold<i>Index</i> crash test</div>
+  <div class="ld" id="ld"><b>Loading</b><span>.</span><span>.</span><span>.</span></div>
+  <div id="out"></div>
+</div>
+<script src="engine.js"></script>
+<script>
+/*! HoldIndex embeddable crash test. Copyright (c) 2026 Dr. Jaideep Rao M. — MIT License */
+(function () {
+  var q = {}; location.search.replace(/^\?/, '').split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) q[p[0]] = decodeURIComponent(p[1] || ''); });
+  var code = (q.fund || '').replace(/[^0-9]/g, ''), fall = Math.min(Math.max(+q.fall || 15, 5), 60), out = document.getElementById('out'), ld = document.getElementById('ld');
+  var full = location.href.replace(/embed\.html.*$/, '') + '#crash?fund=' + code + '&fall=' + fall;
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function ix(v) { return '<b class="' + (v < 99.5 ? 'neg' : 'pos') + '">' + v.toFixed(0) + '</b>'; }
+  function get(url, n) { return fetch(url).then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function (e) { if (n > 0) return get(url.split('?')[0] + '?r=' + Date.now(), n - 1); throw e; }); }
+  if (!code) { ld.style.display = 'none'; out.innerHTML = '<p class="f">No fund given. Add ?fund=SCHEME_CODE to the address.</p>'; return; }
+  get('https://api.mfapi.in/mf/' + code, 2).then(function (j) {
+    ld.style.display = 'none';
+    var s = j.data.map(function (x) { return [x.date, parseFloat(x.nav)]; }), c = HoldIndex.crashTest(s, { fallPct: fall }), S = c.summary;
+    var h = '<div class="f">' + esc(j.meta.scheme_name) + ' · falls of ' + fall + '% or more in its record: <b>' + S.falls + '</b></div>';
+    if (!S.falls) { out.innerHTML = h + '<p class="f">No fall of ' + fall + '% or more in this fund\'s record.</p>'; }
+    else {
+      h += '<div class="k">';
+      S.sell.forEach(function (a) { if (a.n) h += '<div class="c"><small>Sold at each fall, back in ' + a.months + ' months: Hold Index</small>' + ix(a.index) + '<small>cost money in ' + a.lost + ' of ' + a.n + ' falls</small></div>'; });
+      if (S.sip) h += '<div class="c"><small>SIP stopped for 12 months: Hold Index</small>' + ix(S.sip.index) + '</div>';
+      out.innerHTML = h + '</div><div class="n">100 = same as simply holding. Past prices only; not investment advice. <a href="' + esc(full) + '" target="_blank" rel="noopener">Full crash test on HoldIndex</a> · MIT License</div>';
+    }
+  }).catch(function () { ld.style.display = 'none'; out.innerHTML = '<p class="f">The price history could not be loaded just now. <a href="' + esc(full) + '" target="_blank" rel="noopener">Open on HoldIndex</a></p>'; });
+})();
+</script>
+</body>
+</html>
