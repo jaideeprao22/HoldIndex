@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use HoldIndex, please cite it as below."
+title: "HoldIndex: India's first open-source index that prices every mutual fund investor decision against simply holding"
+type: software
+authors:
+  - given-names: "Jaideep Rao"
+    family-names: "M."
+    orcid: "https://orcid.org/0009-0003-7421-8280"
+version: "0.6.0"
+date-released: "2026-12-06"
+license: MIT
+repository-code: "https://github.com/jaideeprao22/HoldIndex"
+url: "https://holdindex-six.vercel.app"
+keywords:
+  - mutual funds
+  - investor behaviour
+  - Hold Index
+  - India
+  - MIT License
