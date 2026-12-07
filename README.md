@@ -7,6 +7,7 @@ Most portfolio tools tell an investor what their funds returned. HoldIndex answe
 - First released: **6 December 2026**
 - Author: **Dr. Jaideep Rao M.**
 - Licence: **MIT License**
+- Live site: **https://holdindex.jaideeprao.com**
 
 ## Two tools in one
 
@@ -66,7 +67,7 @@ The report on your own history also carries **the cost of acting today** (tax an
 
 ## Use it
 
-Open `index.html` (or the hosted site) and press **See the sample report**. The sample uses invented prices and an invented investor.
+Open `index.html` (or the hosted site, https://holdindex.jaideeprao.com) and press **See the sample report**. The sample uses invented prices and an invented investor.
 
 For a real history, add rows in the page (a search box finds each fund's scheme code), or import a CSV with one row per transaction. The `fund` column takes the AMFI scheme code:
 

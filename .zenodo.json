@@ -1,7 +1,7 @@
 {
   "title": "HoldIndex: India's first open-source index that prices every mutual fund investor decision against simply holding",
   "upload_type": "software",
-  "description": "<p>HoldIndex is India's first open-source index that prices every mutual fund investor decision against simply holding. MIT License.</p><p>It reads a transaction history, prices every sale, switch and stopped SIP against leaving the money alone, and reports a decision-by-decision ledger, a rupee behaviour bill and one number out of 100, the Hold Index. It also crash-tests any Indian mutual fund on its real price record, runs decision labs (lump sum or STP, SIP date, FD line, Regular against Direct plan, rebalancing, winner-chasing), measures every fund category's investor gap from SEBI's monthly figures, and pools anonymised results into India's Hold Index.</p><p>First released 6 December 2026. Live site: https://holdindex-six.vercel.app. It describes the past only and is not investment advice.</p>",
+  "description": "<p>HoldIndex is India's first open-source index that prices every mutual fund investor decision against simply holding. MIT License.</p><p>It reads a transaction history, prices every sale, switch and stopped SIP against leaving the money alone, and reports a decision-by-decision ledger, a rupee behaviour bill and one number out of 100, the Hold Index. It also crash-tests any Indian mutual fund on its real price record, runs decision labs (lump sum or STP, SIP date, FD line, Regular against Direct plan, rebalancing, winner-chasing), measures every fund category's investor gap from SEBI's monthly figures, and pools anonymised results into India's Hold Index.</p><p>First released 6 December 2026. Live site: https://holdindex.jaideeprao.com. It describes the past only and is not investment advice.</p>",
   "creators": [
     { "name": "Jaideep Rao M.", "orcid": "0009-0003-7421-8280" }
   ],
@@ -10,6 +10,6 @@
   "keywords": ["mutual funds", "investor behaviour", "behaviour gap", "Hold Index", "India", "SIP", "SEBI", "personal finance", "open source", "MIT License"],
   "related_identifiers": [
     { "identifier": "https://github.com/jaideeprao22/HoldIndex", "relation": "isSupplementTo", "resource_type": "software" },
-    { "identifier": "https://holdindex-six.vercel.app", "relation": "isDocumentedBy", "resource_type": "other" }
+    { "identifier": "https://holdindex.jaideeprao.com", "relation": "isDocumentedBy", "resource_type": "other" }
   ]
 }
