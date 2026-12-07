@@ -168,7 +168,8 @@ $('file').onchange = function (ev) {
 // ---------- prices ----------
 function getJson(url, tries) {
   return fetch(url).then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); }).catch(function (e) {
-    if (tries > 0) return new Promise(function (ok) { setTimeout(ok, 900); }).then(function () { return getJson(url, tries - 1); });
+    // the price service sometimes refuses the plain address for one fund; the same address with a fresh query string goes through
+    if (tries > 0) return new Promise(function (ok) { setTimeout(ok, 400); }).then(function () { return getJson(url.split('?')[0] + '?r=' + Date.now() + tries, tries - 1); });
     throw e;
   });
 }
