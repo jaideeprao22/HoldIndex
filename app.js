@@ -14,10 +14,18 @@ var T = {
   noRows: 'Add at least one transaction first.', badRow: 'Row {n} is incomplete: it needs a date, a fund and an amount.', pickFund: 'Enter a fund scheme code first, or use the search.',
   showPath: 'Show its path', hidePath: 'Hide path', p3: 'After 3 months', p1: 'After 1 year', p3y: 'After 3 years', pNow: 'Today', pAhead: 'Months it was ahead', pWorst: 'Lowest point', pBest: 'Highest point', tooSoon: 'too soon',
   actual: 'Actual', hold: 'Left alone', gap: 'Gap',
-  cTitle: 'Crash test: ', cSample: 'Sample Equity Fund (invented prices)', cFrom: 'Price record from {a} to {b}', cFalls: 'Falls of {p}% or more', cSell: 'Sold and came back after {m} months: Hold Index', cLost: 'cost money in {a} of {b} falls', cSip: 'SIP stopped for 12 months: Hold Index', cNone: 'This fund has had no fall of {p}% or more in its record. Try a smaller percentage.', notYet: 'still below its old peak', days: 'days', deeper: 'fell a further {p}% after that day', ahead: 'came out ahead', idx: 'index', kFr: 'Tax and exit load paid on your moves (estimate)', fr: 'tax and exit load paid that day (estimate)', frSplit: 'tax {a} · exit load {b}', cSw: 'Switched and stayed: Hold Index', yrs: '{n} years', yr: '1 year', noRec: 'record too short', cardSub: 'of what simply holding would have given', cardBill: 'Behaviour bill', cardCrash: 'Reacting to {n} falls of {p}% or more', cardSell: 'Sold, back in {m} months', cardSip: 'SIP stopped 12 months', cardTag: "India's first open-source index that prices every mutual fund decision against simply holding", tooMany: 'Compare at most 3 other funds.' }
+  cTitle: 'Crash test: ', cSample: 'Sample Equity Fund (invented prices)', cFrom: 'Price record from {a} to {b}', cFalls: 'Falls of {p}% or more', cSell: 'Sold and came back after {m} months: Hold Index', cLost: 'cost money in {a} of {b} falls', cSip: 'SIP stopped for 12 months: Hold Index', cNone: 'This fund has had no fall of {p}% or more in its record. Try a smaller percentage.', notYet: 'still below its old peak', days: 'days', deeper: 'fell a further {p}% after that day', ahead: 'came out ahead', idx: 'index', kFr: 'Tax and exit load paid on your moves (estimate)', fr: 'tax and exit load paid that day (estimate)', frSplit: 'tax {a} · exit load {b}', cSw: 'Switched and stayed: Hold Index', yrs: '{n} years', yr: '1 year', noRec: 'record too short', cardSub: 'of what simply holding would have given', cardBill: 'Behaviour bill', cardCrash: 'Reacting to {n} falls of {p}% or more', cardSell: 'Sold, back in {m} months', cardSip: 'SIP stopped 12 months', cardTag: "India's first open-source index that prices every mutual fund decision against simply holding", tooMany: 'Compare at most 3 other funds.',
+  reasons: ['', 'The market looked risky', 'The fund was doing badly', 'I needed the money', 'Someone advised it', 'News or social media', 'A planned rebalance', 'To save tax', 'Another reason'], reasonPick: 'Why? (pick a reason)', noReason: 'No reason given yet',
+  tSip: 'Months of your SIP the bill equals', tSipSub: 'at {a} a month', tYears: 'Extra time your money needs to catch up', tYearsSub: 'growing at the simply-held yearly return of {a}', yM: '{y} years {m} months', mOnly: '{m} months',
+  mirAt: 'Today this fund is {a}% below its highest price. In its record it stood within {b} points of that on {c} days, spread over {d} months.', mirPeak: 'Today this fund is at or near its highest price ({a}% below it). In its record it stood within {b} points of that on {c} days, spread over {d} months.', mo: '{n} months',
+  notIn: 'before this fund\'s record', rules4: { profit: 'Book profit at +20%, return after 6 months', stop: 'Sell at 10% below the high, return after 6 months', dip: 'Keep the SIP in cash until a 10% dip', high: 'Pause the SIP near all-time highs' },
+  tacLead: 'A {a} monthly SIP from {b} to {c}: {d} paid in, worth {e} today if simply held.', launchLead: '{a} against {b}, from {c} to {d}.', lRet: 'Yearly return: fund / reference', lLump: 'Lump sum: index', lSip: 'Monthly SIP: index', refStart: 'The reference fund\'s record starts later than this fund\'s, so the comparison starts on the reference fund\'s first day.',
+  week: 'Week {n} of about {m}', sVal: 'Your value', sPaid: 'Paid in so far', sCash: 'Held as cash', sDown: 'Fund below its high so far', sellAll: 'Sell everything', buyBack: 'Buy back with all cash', stopSip: 'Stop the SIP', startSip: 'Restart the SIP', hidden: 'Hidden fund', wk: 'Week',
+  revTitle: 'It was {a}, from {b} to {c}', sHeld: 'Held throughout, you matched simply holding.', sLost: 'Your moves cost {a} against simply holding.', sWon: 'Your moves gained {a} against simply holding.', rYou: 'You ended with', rHold: 'Simply holding ended with', rDeep: 'Deepest fall in this stretch', rPanic: 'Your panic threshold', rPanicNone: 'You never sold or stopped', rPanicAt: 'first move at {a}% below the high', mv: { sell: 'Sold everything', buy: 'Bought back', stop: 'Stopped the SIP', start: 'Restarted the SIP' }, noMoves: 'No moves: you held all the way.', noFall: 'This fund has no fall deep enough for a run. Try another fund.' }
 };
 var L = function () { return 'en'; };
-var last = null, lastCrash = null, navCache = {}, focusBox = null, open = {};
+var reasons = {}; try { reasons = JSON.parse(load('hi_reasons') || '{}') || {}; } catch (e) {}
+var last = null, lastMore = null, lastCrash = null, navCache = {}, focusBox = null, open = {};
 
 // ---------- helpers ----------
 function inr(v) { if (v == null) return ''; return (v < 0 ? '−' : '') + '₹' + Math.round(Math.abs(v)).toLocaleString('en-IN'); }
@@ -39,7 +47,7 @@ document.querySelectorAll('.tab').forEach(function (b) {
   b.onclick = function () {
     document.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === b); });
     document.querySelectorAll('.pane').forEach(function (p) { p.classList.toggle('on', p.id === 'pane-' + b.getAttribute('data-pane')); });
-    if (last) drawMoney(); if (lastCrash) drawCrash();
+    if (last) drawMoney(); if (lastCrash) drawCrash(); if (sim) drawSim();
   };
 });
 
@@ -64,6 +72,7 @@ function chart(box, cfg) {
     for (var i = 0; i <= 4; i++) { var v = lo + (hi - lo) * i / 4, y = Y(v); g.beginPath(); g.moveTo(m.l, y); g.lineTo(W - m.r, y); g.stroke(); g.fillText(cfg.fmtY(v), m.l - 6, y); }
     g.textAlign = 'center'; g.textBaseline = 'top';
     var y0 = new Date(x0).getUTCFullYear(), y1 = new Date(x1).getUTCFullYear(), step = Math.max(1, Math.ceil((y1 - y0 + 1) / Math.max(2, Math.floor(pw / 56))));
+    if (cfg.noDates) y1 = y0;
     for (var yr = y0 + 1; yr <= y1; yr += step) { var t = Date.UTC(yr, 0, 1); if (t < x0 || t > x1) continue; var x = X(t); g.beginPath(); g.moveTo(x, m.t + ph); g.lineTo(x, m.t + ph + 4); g.stroke(); g.fillText(yr, x, m.t + ph + 7); }
     g.strokeStyle = '#9aa69f'; g.beginPath(); g.moveTo(m.l, m.t); g.lineTo(m.l, m.t + ph); g.lineTo(W - m.r, m.t + ph); g.stroke();
     cfg.series.forEach(function (s) { g.strokeStyle = s.color; g.lineWidth = s.width || 2; g.beginPath(); s.y.forEach(function (v, i) { var x = X(xs[i]), y = Y(v); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); });
@@ -157,9 +166,15 @@ $('file').onchange = function (ev) {
 };
 
 // ---------- prices ----------
+function getJson(url, tries) {
+  return fetch(url).then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); }).catch(function (e) {
+    if (tries > 0) return new Promise(function (ok) { setTimeout(ok, 900); }).then(function () { return getJson(url, tries - 1); });
+    throw e;
+  });
+}
 function fetchNav(code) {
   if (navCache[code]) return Promise.resolve(navCache[code]);
-  return fetch('https://api.mfapi.in/mf/' + encodeURIComponent(code)).then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); }).then(function (j) {
+  return getJson('https://api.mfapi.in/mf/' + encodeURIComponent(code), 2).then(function (j) {
     if (!j || !j.data || !j.data.length) throw new Error('empty');
     return (navCache[code] = { name: (j.meta && j.meta.scheme_name) || code, series: j.data.map(function (x) { return [x.date, parseFloat(x.nav)]; }) });
   }).catch(function () { throw new Error(T[L()].noNav + code + T[L()].netErr); });
@@ -185,7 +200,16 @@ $('runBtn').onclick = function () {
     show(HoldIndex.analyse(rows, navs, latest, rules()), names, false);
   }).catch(function (e) { fail('err1', e.message); }).then(function () { busy('load1', false); });
 };
-function show(result, names, isSample) { last = { result: result, names: names, isSample: isSample }; open = {}; render(); $('report').scrollIntoView({ behavior: 'smooth' }); }
+function twinLog(result) {
+  var key = rows.map(function (r) { return [r.date, r.type, r.fund, r.amount, r.toFund].join('|'); }).join(';'), h = 0;
+  for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
+  var all = {}; try { all = JSON.parse(load('hi_twin') || '{}') || {}; } catch (e) {}
+  var log = all[h] || [];
+  if (!log.length || log[log.length - 1].asOf !== result.asOf) log.push({ asOf: result.asOf, you: Math.round(result.totals.value), twin: Math.round(result.totals.holdValue) });
+  all = {}; all[h] = log.slice(-60); store('hi_twin', JSON.stringify(all));
+  return log;
+}
+function show(result, names, isSample) { last = { result: result, names: names, isSample: isSample, twin: isSample ? null : twinLog(result) }; open = {}; render(); $('report').scrollIntoView({ behavior: 'smooth' }); }
 
 function spark(pts) {
   var W = 260, H = 54, lo = 0, hi = 0; pts.forEach(function (p) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }); if (hi === lo) hi = lo + 1;
@@ -238,15 +262,30 @@ function render() {
     if (d.tax != null && d.tax + d.load > 0.5) sub += '<br>' + inr(d.tax + d.load) + ' ' + esc(t.fr);
     var diff = d.priced ? '<span class="' + cls(d.diff) + '">' + sgn(d.diff) + '</span>' :
       (d.kind === 'withdrawal' ? '<span class="sub">' + esc(t.outBill) + '</span>' : '<span class="sub">' + esc(t.flagOnly) + ' ' + d.runPct.toFixed(1) + '% ' + esc(t.overYear) + '</span>');
+    var rk = d.date + '|' + d.kind + '|' + d.fund, rsel = d.priced || d.kind === 'withdrawal' ? '<div class="noprint" style="margin-top:6px"><select data-reason="' + esc(rk) + '" style="min-height:36px;padding:4px 8px;font-size:13px">' + t.reasons.map(function (x, q) { return '<option value="' + q + '"' + ((reasons[rk] || 0) == q ? ' selected' : '') + '>' + esc(q ? x : t.reasonPick) + '</option>'; }).join('') + '</select></div>' : '';
     var tog = d.path ? '<div class="noprint" style="margin-top:6px"><button class="btn alt sm" data-path="' + i + '">' + esc(open[i] ? t.hidePath : t.showPath) + '</button></div>' : '';
-    return '<tr><td>' + dmy(d.date) + '</td><td><span class="' + c + '">' + esc(t.labels[d.label]) + '</span><div class="sub">' + sub + '</div>' + tog + '</td><td class="n">' + inr(d.amount) + '</td><td class="n">' + inr(d.leftAlone) + '</td><td class="n">' + inr(d.have) + '</td><td class="n" style="white-space:normal">' + diff + '</td></tr>' +
+    return '<tr><td>' + dmy(d.date) + '</td><td><span class="' + c + '">' + esc(t.labels[d.label]) + '</span><div class="sub">' + sub + '</div>' + rsel + tog + '</td><td class="n">' + inr(d.amount) + '</td><td class="n">' + inr(d.leftAlone) + '</td><td class="n">' + inr(d.have) + '</td><td class="n" style="white-space:normal">' + diff + '</td></tr>' +
       (d.path && open[i] ? '<tr><td colspan="6" style="padding-top:0">' + pathBox(d, t) + '</td></tr>' : '');
   }).join('') : '<tr><td colspan="6">' + esc(t.none) + '</td></tr>';
   var tbl = function (id, arr, lab) { $(id).innerHTML = arr.length ? arr.map(function (h) { return '<tr><td>' + lab(h) + '</td><td class="n">' + h.count + '</td><td class="n ' + cls(h.diff) + '">' + sgn(h.diff) + '</td></tr>'; }).join('') : '<tr><td colspan="3">' + esc(t.none) + '</td></tr>'; };
   tbl('habits', r.habits, function (h) { return esc(t.labels[h.label]); });
   tbl('byFund', r.byFund, function (h) { return nm(h.fund); });
   tbl('byYear', r.byYear, function (h) { return esc(h.year); });
+  var br = {}; r.decisions.forEach(function (d) { if (!d.priced) return; var q = reasons[d.date + '|' + d.kind + '|' + d.fund] || 0, h = br[q] = br[q] || { q: q, count: 0, diff: 0 }; h.count++; h.diff += d.diff; });
+  tbl('byReason', Object.keys(br).map(function (k) { return br[k]; }).sort(function (x, y) { return x.diff - y.diff; }), function (h) { return esc(h.q ? t.reasons[h.q] : t.noReason); });
+  var tc = $('timeCard'), tk = [], dur = function (yrs) { var m = Math.round(yrs * 12), y = Math.floor(m / 12); return y ? t.yM.replace('{y}', y).replace('{m}', m % 12) : t.mOnly.replace('{m}', m); };
+  if (r.bill < -0.5 && r.totals.typicalSip) tk.push([t.tSip, (-r.bill / r.totals.typicalSip).toFixed(1), t.tSipSub.replace('{a}', inr(r.totals.typicalSip))]);
+  if (r.totals.holdValue > r.totals.value + 0.5 && r.totals.value > 0 && r.totals.holdXirr > 0) tk.push([t.tYears, dur(Math.log(r.totals.holdValue / r.totals.value) / Math.log(1 + r.totals.holdXirr)), t.tYearsSub.replace('{a}', (r.totals.holdXirr * 100).toFixed(1) + '%')]);
+  tc.style.display = tk.length ? 'block' : 'none';
+  $('timeKpis').innerHTML = tk.map(function (x) { return '<div class="kpi"><small>' + esc(x[0]) + '</small><b class="neg">' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></div>'; }).join('');
+  var tw = $('twinCard');
+  if (!last.isSample && last.twin && last.twin.length) {
+    tw.style.display = 'block';
+    $('twinRows').innerHTML = last.twin.map(function (x) { return '<tr><td>' + dmy(x.asOf) + '</td><td class="n">' + inr(x.you) + '</td><td class="n">' + inr(x.twin) + '</td><td class="n ' + cls(x.you - x.twin) + '">' + sgn(x.you - x.twin) + '</td></tr>'; }).join('');
+  } else tw.style.display = 'none';
 }
+$('ledger').addEventListener('change', function (e) { var k = e.target.getAttribute('data-reason'); if (k == null) return; reasons[k] = +e.target.value; store('hi_reasons', JSON.stringify(reasons)); render(); });
+$('twinClear').onclick = function () { store('hi_twin', '{}'); if (last) { last.twin = null; render(); } };
 $('ledger').addEventListener('click', function (e) { var i = e.target.getAttribute('data-path'); if (i != null) { open[i] = !open[i]; render(); } });
 $('csvBtn').onclick = function () {
   if (!last) return; var t = T.en, N = function (f) { return (last.names && last.names[f]) || f; }, R = function (v) { return v == null ? '' : Math.round(v); };
@@ -323,6 +362,88 @@ $('crashCsv').onclick = function () {
   download('holdindex-crash-test.csv', out.map(csvLine).join('\n') + '\n');
 };
 
+// ---------- more fund tests ----------
+mountSearch('q3', 'q3Btn', 'q3Out', function (c) { $('mFund').value = c; });
+function runMore(f, ref) {
+  var sip = +$('mSip').value || 10000;
+  lastMore = { name: f.name, refName: ref.name, mir: HoldIndex.mirror(f.series), sc: HoldIndex.scare(f.series), tac: HoldIndex.tactics(f.series, { sip: sip, cashRatePct: $('mCash').value === '' ? 6 : +$('mCash').value }), la: HoldIndex.sinceLaunch(f.series, ref.series, { sip: sip }) };
+  renderMore(); $('moreRep').scrollIntoView({ behavior: 'smooth' });
+}
+$('moreSample').onclick = function () { $('err3').style.display = 'none'; var S = HoldIndexSample; try { runMore({ name: S.fundA, series: S.navs[S.fundA] }, { name: S.fundB, series: S.navs[S.fundB] }); } catch (e) { fail('err3', e.message); } };
+$('moreBtn').onclick = function () {
+  var code = $('mFund').value.trim(), ref = $('mRef').value.trim() || '101525'; $('err3').style.display = 'none';
+  if (!code) { fail('err3', T[L()].pickFund); return; }
+  busy('load3', true);
+  Promise.all([fetchNav(code), fetchNav(ref)]).then(function (r) { runMore(r[0], r[1]); }).catch(function (e) { fail('err3', e.message); }).then(function () { busy('load3', false); });
+};
+function renderMore() {
+  var m = lastMore, t = T[L()], pc = function (v) { return (v * 100).toFixed(1) + '%'; }, ix = function (v) { return '<span class="' + (v < 99.5 ? 'neg' : 'pos') + '">' + v.toFixed(0) + '</span>'; };
+  $('moreRep').style.display = 'block';
+  $('mirLead').textContent = (m.mir.drawdownNow < 2 ? t.mirPeak : t.mirAt).replace('{a}', m.mir.drawdownNow.toFixed(1)).replace('{b}', m.mir.band).replace('{c}', m.mir.days).replace('{d}', m.mir.months) + ' (' + m.name + ')';
+  $('mirSell').innerHTML = m.mir.sell.map(function (x) { return x.n ? '<tr><td>' + esc(t.mo.replace('{n}', x.months)) + '</td><td class="n">' + x.n + '</td><td class="n">' + (x.aheadShare * 100).toFixed(0) + '%</td><td class="n">' + ix(x.median) + '</td><td class="n">' + ix(x.worst) + '</td><td class="n">' + ix(x.best) + '</td></tr>' : '<tr><td>' + esc(t.mo.replace('{n}', x.months)) + '</td><td class="n sub" colspan="5">' + esc(t.noRec) + '</td></tr>'; }).join('');
+  $('mirHeld').innerHTML = m.mir.held.map(function (x) { var lab = x.years === 1 ? t.yr : t.yrs.replace('{n}', x.years); return x.n ? '<tr><td>' + esc(lab) + '</td><td class="n">' + x.n + '</td><td class="n ' + (x.lossShare > 0 ? 'neg' : 'pos') + '">' + (x.lossShare * 100).toFixed(0) + '%</td><td class="n">' + pc(x.median) + '</td><td class="n ' + cls(x.worst) + '">' + pc(x.worst) + '</td><td class="n">' + pc(x.best) + '</td></tr>' : '<tr><td>' + esc(lab) + '</td><td class="n sub" colspan="5">' + esc(t.noRec) + '</td></tr>'; }).join('');
+  var sc = function (x) { return x.diff == null ? '<td class="n sub">' + esc(t.tooSoon) + '</td>' : '<td class="n"><span class="' + cls(x.diff) + '">' + sgn(x.diff) + '</span><div class="sub">' + esc(t.idx) + ' ' + x.index.toFixed(0) + '</div></td>'; };
+  $('scareRows').innerHTML = m.sc.events.map(function (e) { return e.inRecord ? '<tr><td>' + dmy(e.date) + '<div class="sub">' + esc(e.label) + '</div></td><td class="n ' + cls(e.dayMovePct) + '">' + (e.dayMovePct > 0 ? '+' : '−') + Math.abs(e.dayMovePct).toFixed(1) + '%</td><td class="n">' + inr(e.held) + '<div class="sub">' + (e.sinceThenPct >= 0 ? '+' : '−') + Math.abs(e.sinceThenPct).toFixed(0) + '%</div></td>' + sc(e.sell[0]) + sc(e.sell[1]) + '</tr>' : '<tr><td>' + dmy(e.date) + '<div class="sub">' + esc(e.label) + '</div></td><td class="n sub" colspan="4">' + esc(t.notIn) + '</td></tr>'; }).join('');
+  $('tacLead').textContent = t.tacLead.replace('{a}', inr(m.tac.settings.sip)).replace('{b}', dmy(m.tac.from)).replace('{c}', dmy(m.tac.asOf)).replace('{d}', inr(m.tac.paidIn)).replace('{e}', inr(m.tac.hold));
+  $('tacRows').innerHTML = m.tac.rules.map(function (x) { return '<tr><td>' + esc(t.rules4[x.rule]) + '</td><td class="n">' + x.moves + '</td><td class="n">' + inr(x.value) + '</td><td class="n ' + cls(x.diff) + '">' + sgn(x.diff) + '</td><td class="n">' + ix(x.index) + '</td></tr>'; }).join('');
+  $('launchLead').textContent = t.launchLead.replace('{a}', m.name).replace('{b}', m.refName).replace('{c}', dmy(m.la.from)).replace('{d}', dmy(m.la.asOf)) + (m.la.fundStartsFirst ? ' ' + t.refStart : '');
+  $('launchKpis').innerHTML = [[t.lRet, pc(m.la.fundCagr) + ' / ' + pc(m.la.refCagr), ''], [t.lLump, m.la.lump.index.toFixed(0), m.la.lump.index < 99.5 ? 'neg' : 'pos', sgn(m.la.lump.diff)], [t.lSip, m.la.sip.index.toFixed(0), m.la.sip.index < 99.5 ? 'neg' : 'pos', sgn(m.la.sip.diff)]].map(function (x) { return '<div class="kpi"><small>' + esc(x[0]) + '</small><b class="' + x[2] + '">' + x[1] + '</b><small>' + esc(x[3] || '') + '</small></div>'; }).join('');
+  $('launchRows').innerHTML = m.la.checkpoints.map(function (x) { return '<tr><td>' + x.years + '</td><td class="n">' + (x.index == null ? '<span class="sub">' + esc(t.tooSoon) + '</span>' : ix(x.index)) + '</td></tr>'; }).join('');
+}
+
+// ---------- crash flight simulator ----------
+var sim = null, SURPRISE = ['101525', '122639', '120503'], STEP = 14 * 86400000;
+function simBegin(f) {
+  var t = T[L()], s = HoldIndex.prepNavs({ f: f.series }).f, eps = [], pcts = [20, 15, 10], end = s[s.length - 1][0];
+  for (var i = 0; i < pcts.length && !eps.length; i++) eps = HoldIndex.crashTest(f.series, { fallPct: pcts[i] }).episodes.filter(function (e) { return HoldIndex.addMonths(HoldIndex.parseDate(e.panicDate), 12) <= end && HoldIndex.addMonths(HoldIndex.parseDate(e.peakDate), -2) >= s[0][0]; });
+  if (!eps.length) { fail('err4', t.noFall); return; }
+  var e = eps[Math.floor(Math.random() * eps.length)], t0 = HoldIndex.addMonths(HoldIndex.parseDate(e.peakDate), -2), pan = HoldIndex.parseDate(e.panicDate);
+  var t1 = Math.max(HoldIndex.addMonths(pan, 12), e.recoveryDate ? HoldIndex.addMonths(HoldIndex.parseDate(e.recoveryDate), 2) : 0);
+  t1 = Math.min(t1, HoldIndex.addMonths(t0, 30), end);
+  sim = { f: f, s: s, t0: t0, t1: t1, cur: t0, acts: [], inMkt: true, sipOn: true, done: false, base: HoldIndex.navOn(s, t0) };
+  $('simReveal').style.display = 'none'; $('simGame').style.display = 'block'; $('err4').style.display = 'none';
+  simDraw(); $('simGame').scrollIntoView({ behavior: 'smooth' });
+}
+function simNow() { return HoldIndex.simScore(sim.f.series, sim.t0, sim.cur, sim.acts); }
+function drawSim() {
+  if (!sim || sim.done) return; var xs = [], ys = [];
+  sim.s.forEach(function (p) { if (p[0] >= sim.t0 && p[0] <= sim.cur) { xs.push(p[0]); ys.push(100 * p[1] / sim.base); } });
+  if (xs.length < 2) { xs = [sim.t0, sim.t0 + 1]; ys = [100, 100]; }
+  chart($('c3'), { x: xs, zero: false, noDates: true, fmtY: function (v) { return v.toFixed(0); }, series: [{ y: ys, color: '#10243a', width: 2 }],
+    tip: function (i) { return '<b>' + T[L()].wk + ' ' + Math.round((xs[i] - sim.t0) / (7 * 86400000)) + '</b><br>' + ys[i].toFixed(1); } });
+}
+function simDraw() {
+  var t = T[L()], r = simNow(), pk = 0, nav = HoldIndex.navOn(sim.s, sim.cur);
+  sim.s.forEach(function (p) { if (p[0] >= sim.t0 && p[0] <= sim.cur && p[1] > pk) pk = p[1]; });
+  $('simWeek').textContent = t.hidden + ' · ' + t.week.replace('{n}', Math.round((sim.cur - sim.t0) / (7 * 86400000))).replace('{m}', Math.round((sim.t1 - sim.t0) / (7 * 86400000)));
+  var down = (1 - nav / Math.max(pk, nav)) * 100;
+  $('simKpis').innerHTML = [[t.sVal, inr(r.you), ''], [t.sPaid, inr(r.paidIn), ''], [t.sDown, down.toFixed(1) + '%', down >= 10 ? 'neg' : '']].map(function (x) { return '<div class="kpi"><small>' + esc(x[0]) + '</small><b class="' + x[2] + '">' + x[1] + '</b></div>'; }).join('');
+  $('simSell').textContent = sim.inMkt ? t.sellAll : t.buyBack; $('simSip').textContent = sim.sipOn ? t.stopSip : t.startSip;
+  drawSim();
+}
+function simMove(steps) { sim.cur = Math.min(sim.cur + steps * STEP, sim.t1); if (sim.cur >= sim.t1) simFinish(); else simDraw(); }
+function simAct(type) { sim.acts.push({ t: sim.cur, type: type }); if (type === 'sell') sim.inMkt = false; if (type === 'buy') sim.inMkt = true; if (type === 'stop') sim.sipOn = false; if (type === 'start') sim.sipOn = true; simDraw(); }
+function simFinish() {
+  var t = T[L()], r = HoldIndex.simScore(sim.f.series, sim.t0, sim.cur, sim.acts); sim.done = true;
+  $('simGame').style.display = 'none'; $('simReveal').style.display = 'block';
+  $('simRevTitle').textContent = t.revTitle.replace('{a}', sim.f.name).replace('{b}', dmyT(sim.t0)).replace('{c}', dmyT(sim.cur));
+  $('simHi').textContent = r.index.toFixed(0);
+  $('simDial').className = 'dial' + (r.index >= 99.5 ? '' : r.index >= 90 ? ' mid' : ' bad');
+  $('simCap').textContent = Math.abs(r.diff) < 1 ? t.sHeld : r.diff < 0 ? t.sLost.replace('{a}', inr(-r.diff)) : t.sWon.replace('{a}', inr(r.diff));
+  $('simRevKpis').innerHTML = [[t.rYou, inr(r.you), ''], [t.rHold, inr(r.hold), ''], [t.rDeep, '−' + r.deepestPct.toFixed(1) + '%', ''], [t.rPanic, r.firstExit ? r.firstExit.drawdownPct.toFixed(1) + '%' : '—', '', r.firstExit ? t.rPanicAt.replace('{a}', r.firstExit.drawdownPct.toFixed(1)) : t.rPanicNone]].map(function (x) { return '<div class="kpi"><small>' + esc(x[0]) + '</small><b>' + x[1] + '</b><small>' + esc(x[3] || '') + '</small></div>'; }).join('');
+  $('simMoves').innerHTML = sim.acts.length ? sim.acts.map(function (a) { var pk = 0, nav = HoldIndex.navOn(sim.s, a.t); sim.s.forEach(function (p) { if (p[0] >= sim.t0 && p[0] <= a.t && p[1] > pk) pk = p[1]; }); return '<tr><td>' + dmyT(a.t) + '</td><td>' + esc(t.mv[a.type]) + '</td><td class="n">' + ((1 - nav / Math.max(pk, nav)) * 100).toFixed(1) + '%</td></tr>'; }).join('') : '<tr><td colspan="3">' + esc(t.noMoves) + '</td></tr>';
+  $('simReveal').scrollIntoView({ behavior: 'smooth' });
+}
+$('simHold2').onclick = function () { simMove(1); }; $('simHold8').onclick = function () { simMove(4); };
+$('simSell').onclick = function () { simAct(sim.inMkt ? 'sell' : 'buy'); }; $('simSip').onclick = function () { simAct(sim.sipOn ? 'stop' : 'start'); };
+$('simEnd').onclick = function () { simFinish(); };
+$('simSample').onclick = function () { var S = HoldIndexSample; simBegin({ name: S.fundA, series: S.navs[S.fundA] }); };
+$('simStart').onclick = function () {
+  var code = $('sFund').value.trim() || SURPRISE[Math.floor(Math.random() * SURPRISE.length)]; $('err4').style.display = 'none';
+  busy('load4', true);
+  fetchNav(code).then(simBegin).catch(function (e) { fail('err4', e.message); }).then(function () { busy('load4', false); });
+};
+
 // ---------- result card (image) ----------
 function card(lines, big, bigCls, file) {
   var c = document.createElement('canvas'); c.width = 1080; c.height = 1080; var g = c.getContext('2d');
@@ -353,6 +474,6 @@ $('share2').onclick = function () {
 // ---------- start ----------
 try { rows = JSON.parse(load('hi_rows') || '[]') || []; } catch (e) { rows = []; }
 if (!rows.length) rows = [{ date: '', type: 'sip', fund: '', amount: '', toFund: '' }];
-var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { drawMoney(); drawCrash(); }, 150); });
+var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { drawMoney(); drawCrash(); drawSim(); }, 150); });
 drawRows();
 })();

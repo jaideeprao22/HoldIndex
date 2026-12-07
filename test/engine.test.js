@@ -208,5 +208,70 @@ const r = H.analyse(S.txns, S.navs, S.asOf);
   ok('crash test prices a switch to another fund');
 }
 
+// ---- 17. Mirror: hand-built record -----------------------------------------
+{
+  // 100, then 90 (10% down), back to 100, 90 again, 120, and 108 today (10% below the 120 peak)
+  const s = [['2020-01-01', 100], ['2020-02-01', 90], ['2020-08-01', 100], ['2021-01-01', 90], ['2021-07-01', 120], ['2022-07-01', 108]];
+  const m = H.mirror(s, { bandPts: 1, waits: [6], forward: [1] });
+  near(m.drawdownNow, 10, 1e-9, 'drawdown today');
+  assert.strictEqual(m.days, 2);                                  // 1 Feb 2020 and 1 Jan 2021
+  near(m.sell[0].worst, 100 * 90 / 120, 1e-9, 'sold at 90, back at 120');
+  near(m.sell[0].best, 100 * 90 / 100, 1e-9, 'sold at 90, back at 100');
+  assert.strictEqual(m.sell[0].aheadShare, 0);
+  assert.strictEqual(m.held[0].lossShare, 0);
+  ok('mirror finds the past days at today\'s level and prices selling on them');
+}
+
+// ---- 18. Tactic lab ----------------------------------------------------------
+{
+  const flat = []; for (let i = 0; i < 1500; i++) flat.push([Date.UTC(2020, 0, 1) + i * 86400000, 50]);
+  const f = H.tactics(flat, { cashRatePct: 0 });
+  f.rules.forEach(r => near(r.index, 100, 1e-9, 'flat price ' + r.rule));
+  const up = []; for (let i = 0; i < 1500; i++) up.push([Date.UTC(2020, 0, 1) + i * 86400000, 50 * Math.pow(1.0005, i)]);
+  const u = H.tactics(up, { cashRatePct: 0 });
+  const by = k => u.rules.find(r => r.rule === k);
+  near(by('dip').value, u.paidIn, 1e-6, 'waiting for a dip that never comes keeps everything in cash');
+  assert.ok(by('dip').index < 100 && by('high').index < 100 && by('profit').index < 100);
+  near(by('stop').index, 100, 1e-9, 'a stop-loss never fires in a steady rise');
+  ok('tactic lab: flat price is neutral; a steady rise punishes waiting');
+}
+
+// ---- 19. Launch ledger -------------------------------------------------------
+{
+  const f = [['2020-01-01', 10], ['2021-01-01', 12], ['2022-01-01', 18]], r = [['2019-01-01', 80], ['2020-01-01', 100], ['2021-01-01', 110], ['2022-01-01', 150]];
+  const l = H.sinceLaunch(f, r, { checkpoints: [1, 5] });
+  assert.strictEqual(l.from, '2020-01-01');
+  near(l.lump.index, 100 * 1.8 / 1.5, 1e-9, 'lump index');
+  near(l.checkpoints[0].index, 100 * 1.2 / 1.1, 1e-9, '1-year index');
+  assert.strictEqual(l.checkpoints[1].index, null);
+  ok('launch ledger matches hand arithmetic');
+}
+
+// ---- 20. Scare ledger --------------------------------------------------------
+{
+  const s = [['2020-03-20', 100], ['2020-03-23', 87], ['2020-09-23', 130], ['2021-03-23', 160], ['2022-01-01', 174]];
+  const c = H.scare(s);
+  const e = c.events.find(x => x.date === '2020-03-23');
+  near(e.dayMovePct, -13, 1e-9, 'fall on the day'); near(e.held, 100000 / 87 * 174, 1e-6, 'held');
+  near(e.sell[0].have, 100000 / 130 * 174, 1e-6, 'back after 6 months'); near(e.sell[1].index, 100 * 87 / 160, 1e-9, 'index after 12 months');
+  assert.strictEqual(c.events.find(x => x.date === '2008-01-21').inRecord, false);
+  assert.strictEqual(H.SCARE_DAYS.length, 9);
+  ok('scare ledger prices selling on a listed day; days before the record are skipped');
+}
+
+// ---- 21. Flight simulator scoring -------------------------------------------
+{
+  const s = [['2020-01-01', 100], ['2020-02-01', 80], ['2020-03-01', 60], ['2020-04-01', 90], ['2020-05-01', 120]];
+  const none = H.simScore(s, '2020-01-01', '2020-05-01', [], { lump: 1000, sip: 0 });
+  near(none.index, 100, 1e-9, 'no moves'); near(none.you, 1200, 1e-9, 'held value'); near(none.deepestPct, 40, 1e-9, 'deepest');
+  const sold = H.simScore(s, '2020-01-01', '2020-05-01', [{ t: '2020-02-01', type: 'sell' }, { t: '2020-04-01', type: 'buy' }], { lump: 1000, sip: 0 });
+  near(sold.you, 1000 / 100 * 80 / 90 * 120, 1e-9, 'sold at 80, back at 90');
+  near(sold.firstExit.drawdownPct, 20, 1e-9, 'panic threshold');
+  const stop = H.simScore(s, '2020-01-01', '2020-05-01', [{ t: '2020-01-15', type: 'stop' }], { lump: 1000, sip: 100 });
+  near(stop.you, 1200 + 400, 1e-9, 'four instalments kept as cash');
+  near(stop.hold, 1200 + 100 / 80 * 120 + 100 / 60 * 120 + 100 / 90 * 120 + 100, 1e-9, 'held with SIP');
+  ok('simulator scoring matches hand arithmetic');
+}
+
 console.log(`\nAll ${n} checks passed.`);
 console.log(JSON.stringify({ holdIndex: +r.holdIndex.toFixed(1), bill: Math.round(r.bill), value: Math.round(r.totals.value), holdValue: Math.round(r.totals.holdValue), xirrPct: +(r.totals.xirr * 100).toFixed(2), rows: r.decisions.map(d => [d.date, d.label, Math.round(d.amount), d.leftAlone && Math.round(d.leftAlone), d.have && Math.round(d.have), d.diff && Math.round(d.diff)]) }, null, 1));

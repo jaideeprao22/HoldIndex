@@ -379,6 +379,7 @@
         paidIn: paidIn, takenOut: takenOut, value: value, xirr: xirr(flows),
         holdValue: holdValue, holdXirr: xirr(holdFlows), extraPaidIn: extraPaidIn,
         taxPaid: taxPaid, loadPaid: loadPaid,
+        typicalSip: (function () { var v = live.filter(function (x) { return x.type === 'sip'; }).map(function (x) { return x.amount; }).sort(function (p, q) { return p - q; }); return v.length ? v[v.length >> 1] : null; })(),
         pricedDecisions: decisions.filter(function (d) { return d.priced; }).length,
         movesPerYear: perYear, frequentSwitching: perYear > o.freqPerYear, years: years
       },
@@ -473,5 +474,154 @@
     };
   }
 
-  return { analyse: analyse, crashTest: crashTest, holdingOdds: holdingOdds, parseCSV: parseCSV, parseDate: parseDate, iso: iso, addMonths: addMonths, xirr: xirr, navOn: navOn, prepNavs: prepNavs, DEFAULTS: DEFAULTS, version: '0.3.0' };
+
+  // ---------- before-you-act mirror: every past day ONE fund stood where it stands today ----------
+  function mirror(rawSeries, options) {
+    var c = { bandPts: 2, waits: [3, 6, 12], forward: [1, 3] };
+    if (options) Object.keys(options).forEach(function (k) { if (options[k] != null) c[k] = options[k]; });
+    var s = prepNavs({ f: rawSeries }).f, n = s.length, end = s[n - 1][0], peak = 0, dd = new Array(n);
+    for (var i = 0; i < n; i++) { if (s[i][1] > peak) peak = s[i][1]; dd[i] = (1 - s[i][1] / peak) * 100; }
+    var now = c.drawdownPct != null ? c.drawdownPct : dd[n - 1], idx = [], months = {};
+    for (i = 0; i < n - 1; i++) if (Math.abs(dd[i] - now) <= c.bandPts) { idx.push(i); months[iso(s[i][0]).slice(0, 7)] = 1; }
+    function stats(r) {
+      if (!r.length) return { n: 0 };
+      r.sort(function (a, b) { return a - b; }); var m = r.length >> 1;
+      return { n: r.length, median: r.length % 2 ? r[m] : (r[m - 1] + r[m]) / 2, worst: r[0], best: r[r.length - 1] };
+    }
+    return {
+      asOf: iso(end), drawdownNow: now, band: c.bandPts, days: idx.length, months: Object.keys(months).length,
+      // sold on that day and bought back N months later: units held afterwards, as a share of the units sold
+      sell: c.waits.map(function (m) {
+        var r = [], ahead = 0;
+        idx.forEach(function (k) { var t = addMonths(s[k][0], m); if (t <= end) { var v = 100 * s[k][1] / navOn(s, t); r.push(v); if (v > 100) ahead++; } });
+        var o = stats(r); o.months = m; o.aheadShare = r.length ? ahead / r.length : null; return o;
+      }),
+      // simply held from that day for N years: yearly return
+      held: c.forward.map(function (y) {
+        var r = [], lost = 0;
+        idx.forEach(function (k) { var t = addMonths(s[k][0], 12 * y); if (t <= end) { var v = Math.pow(navOn(s, t) / s[k][1], 1 / y) - 1; r.push(v); if (v < 0) lost++; } });
+        var o = stats(r); o.years = y; o.lossShare = r.length ? lost / r.length : null; return o;
+      })
+    };
+  }
+
+  // ---------- tactic lab: popular rules against a plain monthly SIP that is simply held ----------
+  function tactics(rawSeries, options) {
+    var c = { sip: 10000, cashRatePct: 6, profitPct: 20, stopPct: 10, dipPct: 10, highPct: 2, waitMonths: 6 };
+    if (options) Object.keys(options).forEach(function (k) { if (options[k] != null) c[k] = options[k]; });
+    var s = prepNavs({ f: rawSeries }).f, n = s.length, endNav = s[n - 1][1];
+    var due = {}, k, t; for (k = 0; (t = addMonths(s[0][0], k)) <= s[n - 1][0]; k++) due[k] = t;
+    var nDue = k, daily = Math.pow(1 + c.cashRatePct / 100, 1 / 365);
+    function run(rule) {
+      var units = 0, cash = 0, cost = 0, ath = 0, peak = 0, back = null, moves = 0, d = 0, last = s[0][0];
+      function buy(a, nav) { if (a > 0) { units += a / nav; cost += a; } }
+      for (var i = 0; i < n; i++) {
+        var T = s[i][0], nav = s[i][1];
+        cash *= Math.pow(daily, (T - last) / DAY); last = T;
+        if (nav > ath) ath = nav;
+        if (units > 0 && nav > peak) peak = nav;
+        if (back != null && T >= back) { buy(cash, nav); cash = 0; back = null; peak = nav; }
+        var sipDue = false; while (d < nDue && due[d] <= T) { d++; sipDue = true; }
+        if (sipDue) {
+          if (rule === 'hold' || rule === 'profit') buy(c.sip, nav);
+          else if (rule === 'stop') { if (back != null) cash += c.sip; else { buy(c.sip, nav); if (nav > peak) peak = nav; } }
+          else if (rule === 'dip') { cash += c.sip; }
+          else if (rule === 'high') { if (nav >= ath * (1 - c.highPct / 100)) { cash += c.sip; moves++; } else { buy(c.sip + cash, nav); cash = 0; } }
+        }
+        if (rule === 'dip' && cash > 0 && nav <= ath * (1 - c.dipPct / 100)) { buy(cash, nav); cash = 0; moves++; }
+        if (rule === 'profit' && units > 0 && units * nav >= cost * (1 + c.profitPct / 100)) { cash += units * nav; units = 0; cost = 0; moves++; if (back == null) back = addMonths(T, c.waitMonths); }
+        if (rule === 'stop' && units > 0 && back == null && nav <= peak * (1 - c.stopPct / 100)) { cash += units * nav; units = 0; cost = 0; moves++; back = addMonths(T, c.waitMonths); }
+      }
+      return { value: units * endNav + cash, cash: cash, moves: moves };
+    }
+    var hold = run('hold');
+    return {
+      from: iso(s[0][0]), asOf: iso(s[n - 1][0]), settings: c, paidIn: nDue * c.sip, hold: hold.value,
+      rules: ['profit', 'stop', 'dip', 'high'].map(function (r) { var x = run(r); return { rule: r, value: x.value, diff: x.value - hold.value, index: 100 * x.value / hold.value, moves: x.moves, cashIdle: x.cash }; })
+    };
+  }
+
+  // ---------- launch ledger: ONE fund against simply holding a reference fund since its first day ----------
+  function sinceLaunch(rawSeries, rawRef, options) {
+    var c = { sip: 10000, lump: 100000, checkpoints: [1, 3, 5, 10] };
+    if (options) Object.keys(options).forEach(function (k) { if (options[k] != null) c[k] = options[k]; });
+    var s = prepNavs({ f: rawSeries }).f, r = prepNavs({ f: rawRef }).f;
+    var t0 = Math.max(s[0][0], r[0][0]), t1 = Math.min(s[s.length - 1][0], r[r.length - 1][0]);
+    if (t1 <= t0) throw new Error('The two price records do not overlap.');
+    var yrs = (t1 - t0) / (365.25 * DAY);
+    function growth(x, a, b) { return navOn(x, b) / navOn(x, a); }
+    function sipVal(x, b) { var v = 0; for (var k = 0, t; (t = addMonths(t0, k)) <= b; k++) v += c.sip / navOn(x, t) * navOn(x, b); return v; }
+    var gf = growth(s, t0, t1), gr = growth(r, t0, t1), sf = sipVal(s, t1), sr = sipVal(r, t1);
+    return {
+      from: iso(t0), asOf: iso(t1), years: yrs, fundStartsFirst: s[0][0] < r[0][0],
+      fundCagr: Math.pow(gf, 1 / yrs) - 1, refCagr: Math.pow(gr, 1 / yrs) - 1,
+      lump: { fund: c.lump * gf, ref: c.lump * gr, diff: c.lump * (gf - gr), index: 100 * gf / gr },
+      sip: { fund: sf, ref: sr, diff: sf - sr, index: 100 * sf / sr },
+      checkpoints: c.checkpoints.map(function (y) { var b = addMonths(t0, 12 * y); return b <= t1 ? { years: y, index: 100 * growth(s, t0, b) / growth(r, t0, b) } : { years: y, index: null }; })
+    };
+  }
+
+  // ---------- scare ledger: what selling on India's most frightening market days cost ----------
+  // Dates are the trading days of the falls, as reported in the press.
+  var SCARE_DAYS = [
+    { date: '2008-01-21', label: 'Global financial crisis: Sensex falls 7.4% in a day' },
+    { date: '2008-03-17', label: 'Global financial crisis: Sensex falls 6% in a day' },
+    { date: '2015-08-24', label: 'China devalues the yuan: Sensex falls 5.9% in a day' },
+    { date: '2016-11-09', label: 'Demonetisation: the day after the note ban' },
+    { date: '2018-02-02', label: 'Budget brings back tax on long-term equity gains' },
+    { date: '2020-03-12', label: 'COVID-19: Sensex falls 8.2% in a day' },
+    { date: '2020-03-23', label: 'COVID-19 lockdown: the worst single day on record, down 13.15%' },
+    { date: '2022-02-24', label: 'Russia invades Ukraine' },
+    { date: '2024-06-04', label: 'General election result day' }
+  ];
+  function scare(rawSeries, options) {
+    var c = { lump: 100000, waits: [6, 12] };
+    if (options) Object.keys(options).forEach(function (k) { if (options[k] != null) c[k] = options[k]; });
+    var s = prepNavs({ f: rawSeries }).f, end = s[s.length - 1][0], endNav = s[s.length - 1][1];
+    return {
+      asOf: iso(end), from: iso(s[0][0]), settings: c,
+      events: (c.events || SCARE_DAYS).map(function (e) {
+        var t = parseDate(e.date);
+        if (t <= s[0][0] || t > end) return { date: e.date, label: e.label, inRecord: false };
+        var nav = navOn(s, t), prev = navOn(s, t - DAY), held = c.lump / nav * endNav;
+        return { date: e.date, label: e.label, inRecord: true, dayMovePct: (nav / prev - 1) * 100, held: held, sinceThenPct: (endNav / nav - 1) * 100,
+          sell: c.waits.map(function (m) { var b = addMonths(t, m); if (b > end) return { months: m, diff: null }; var have = c.lump / navOn(s, b) * endNav; return { months: m, have: have, diff: have - held, index: 100 * have / held }; }) };
+      })
+    };
+  }
+
+  // ---------- flight simulator scoring: one stretch of ONE fund's real record, replayed with the player's moves ----------
+  // actions: [{ t, type: 'sell' | 'buy' | 'stop' | 'start' }]. Starts with a lump sum invested and a monthly SIP running.
+  function simScore(rawSeries, startIn, endIn, actions, options) {
+    var c = { lump: 100000, sip: 10000 };
+    if (options) Object.keys(options).forEach(function (k) { if (options[k] != null) c[k] = options[k]; });
+    var s = prepNavs({ f: rawSeries }).f, t0 = parseDate(startIn), t1 = parseDate(endIn);
+    var acts = (actions || []).map(function (a) { return { t: parseDate(a.t), type: a.type }; }).sort(function (a, b) { return a.t - b.t; });
+    var pts = [t0]; for (var k = 1, t; (t = addMonths(t0, k)) <= t1; k++) pts.push(t);
+    acts.forEach(function (a) { pts.push(a.t); }); pts.push(t1); pts.sort(function (a, b) { return a - b; });
+    var units = c.lump / navOn(s, t0), hUnits = units, cash = 0, sipOn = true, inMkt = true, ai = 0, peak = 0, firstExit = null, paid = c.lump;
+    var dueSet = {}; for (k = 1; (t = addMonths(t0, k)) <= t1; k++) dueSet[t] = 1;
+    var seen = {};
+    pts.forEach(function (T) {
+      var nav = navOn(s, T);
+      for (var i = 0; i < s.length && s[i][0] <= T; i++) if (s[i][0] >= t0 && s[i][1] > peak) peak = s[i][1];
+      while (ai < acts.length && acts[ai].t <= T) {
+        var a = acts[ai++];
+        if ((a.type === 'sell' && inMkt) || (a.type === 'stop' && sipOn)) { if (firstExit == null) firstExit = { type: a.type, date: iso(T), drawdownPct: (1 - nav / Math.max(peak, nav)) * 100 }; }
+        if (a.type === 'sell' && inMkt) { cash += units * nav; units = 0; inMkt = false; }
+        else if (a.type === 'buy' && !inMkt) { units += cash / nav; cash = 0; inMkt = true; }
+        else if (a.type === 'stop') sipOn = false;
+        else if (a.type === 'start') sipOn = true;
+      }
+      if (dueSet[T] && !seen[T]) {
+        seen[T] = 1; hUnits += c.sip / nav; paid += c.sip;
+        if (sipOn && inMkt) units += c.sip / nav; else cash += c.sip; // an instalment held back, or paid while out of the market, stays as cash
+      }
+    });
+    var endNav = navOn(s, t1), you = units * endNav + cash, hold = hUnits * endNav, lo = Infinity, pk = 0;
+    s.forEach(function (p) { if (p[0] < t0 || p[0] > t1) return; if (p[1] > pk) pk = p[1]; if (p[1] / pk < lo) lo = p[1] / pk; });
+    return { from: iso(t0), to: iso(t1), paidIn: paid, you: you, hold: hold, diff: you - hold, index: 100 * you / hold, firstExit: firstExit, deepestPct: (1 - lo) * 100 };
+  }
+
+  return { analyse: analyse, crashTest: crashTest, holdingOdds: holdingOdds, mirror: mirror, tactics: tactics, sinceLaunch: sinceLaunch, scare: scare, simScore: simScore, SCARE_DAYS: SCARE_DAYS, parseCSV: parseCSV, parseDate: parseDate, iso: iso, addMonths: addMonths, xirr: xirr, navOn: navOn, prepNavs: prepNavs, DEFAULTS: DEFAULTS, version: '0.4.0' };
 });

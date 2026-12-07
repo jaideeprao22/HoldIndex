@@ -107,6 +107,8 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
   <nav class="tabs noprint">
     <button class="tab on" data-pane="mine" data-en="My decisions">My decisions</button>
     <button class="tab" data-pane="crash" data-en="Crash-test a fund">Crash-test a fund</button>
+    <button class="tab" data-pane="more" data-en="More fund tests">More fund tests</button>
+    <button class="tab" data-pane="sim" data-en="Crash simulator">Crash simulator</button>
     <button class="tab" data-pane="method" data-en="How it is priced">How it is priced</button>
   </nav>
 
@@ -202,12 +204,25 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
         </div>
       </section>
 
+      <section class="card" id="timeCard" style="display:none">
+        <h2 data-en="The bill in time">The bill in time</h2>
+        <div class="kpis" id="timeKpis"></div>
+      </section>
+      <section class="card" id="twinCard" style="display:none">
+        <h2 data-en="Your calm twin">Your calm twin</h2>
+        <p class="note" data-en="Your twin made every purchase you made and never sold, switched or stopped. Each time you price your decisions here, the two values are logged on this device, so you can watch the gap move.">Your twin made every purchase you made and never sold, switched or stopped. Each time you price your decisions here, the two values are logged on this device, so you can watch the gap move.</p>
+        <table><thead><tr><th data-en="Valued on">Valued on</th><th class="n" data-en="You">You</th><th class="n" data-en="Your twin">Your twin</th><th class="n" data-en="Gap">Gap</th></tr></thead><tbody id="twinRows"></tbody></table>
+        <div class="row noprint" style="margin-top:10px"><button class="btn alt sm" id="twinClear" data-en="Clear the log">Clear the log</button></div>
+      </section>
       <section class="card">
         <h2 data-en="Where the bill came from">Where the bill came from</h2>
         <h3 class="s" data-en="By habit">By habit</h3>
         <table><thead><tr><th data-en="Habit">Habit</th><th class="n" data-en="Times">Times</th><th class="n" data-en="Total difference">Total difference</th></tr></thead><tbody id="habits"></tbody></table>
         <h3 class="s" data-en="By fund">By fund</h3>
         <table><thead><tr><th data-en="Fund">Fund</th><th class="n" data-en="Times">Times</th><th class="n" data-en="Total difference">Total difference</th></tr></thead><tbody id="byFund"></tbody></table>
+        <h3 class="s" data-en="By the reason you gave">By the reason you gave</h3>
+        <table><thead><tr><th data-en="Reason">Reason</th><th class="n" data-en="Times">Times</th><th class="n" data-en="Total difference">Total difference</th></tr></thead><tbody id="byReason"></tbody></table>
+        <p class="note" data-en="Pick a reason on each ledger row above. Reasons are saved on this device only.">Pick a reason on each ledger row above. Reasons are saved on this device only.</p>
         <h3 class="s" data-en="By year of the decision">By year of the decision</h3>
         <table><thead><tr><th data-en="Year">Year</th><th class="n" data-en="Times">Times</th><th class="n" data-en="Total difference">Total difference</th></tr></thead><tbody id="byYear"></tbody></table>
       </section>
@@ -282,6 +297,101 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
     </div>
   </div>
 
+  <!-- ===================== MORE FUND TESTS ===================== -->
+  <div class="pane" id="pane-more">
+    <section class="card noprint">
+      <h2 data-en="Four more tests on any fund's real record">Four more tests on any fund's real record</h2>
+      <div class="howto">
+        <h3 data-en="How to use these tests">How to use these tests</h3>
+        <span data-en="Pick one fund and press “Run the four tests”. You get the Before-You-Act Mirror, the Scare Ledger, the Tactic Lab and the Launch Ledger for that fund, each priced against simply holding.">Pick one fund and press “Run the four tests”. You get the Before-You-Act Mirror, the Scare Ledger, the Tactic Lab and the Launch Ledger for that fund, each priced against simply holding.</span>
+        <div class="m"><span class="tag">TIP</span><span data-en="Use a Growth plan. The Launch Ledger compares against the reference fund in the second box, which starts as a Nifty 50 index fund with a record from April 2006; you can change it to any fund.">Use a Growth plan. The Launch Ledger compares against the reference fund in the second box, which starts as a Nifty 50 index fund with a record from April 2006; you can change it to any fund.</span></div>
+      </div>
+      <div class="row"><input id="q3" type="search" style="flex:1;min-width:220px" data-en-ph="Type a fund name" placeholder="Type a fund name"><button class="btn alt" id="q3Btn" data-en="Search">Search</button></div>
+      <div id="q3Out" class="hits note" style="margin-top:6px;max-height:230px;overflow:auto"></div>
+      <div class="rulegrid" style="margin-top:12px">
+        <div><label data-en="Fund (scheme code)">Fund (scheme code)</label><input id="mFund" class="fundbox"></div>
+        <div><label data-en="Reference fund for the Launch Ledger (scheme code)">Reference fund for the Launch Ledger (scheme code)</label><input id="mRef" value="101525"></div>
+        <div><label data-en="Monthly SIP ₹">Monthly SIP ₹</label><input id="mSip" type="number" value="10000"></div>
+        <div><label data-en="Yearly interest on idle cash in the Tactic Lab (%)">Yearly interest on idle cash in the Tactic Lab (%)</label><input id="mCash" type="number" value="6" step="0.5" min="0" max="12"></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="moreBtn" data-en="Run the four tests">Run the four tests</button>
+        <button class="btn alt" id="moreSample" data-en="Try on the sample fund">Try on the sample fund</button>
+      </div>
+      <div class="loading" id="load3"><b data-en="Loading">Loading</b><span>.</span><span>.</span><span>.</span></div>
+      <div id="err3" class="err" style="display:none"></div>
+    </section>
+    <div id="moreRep" style="display:none">
+      <section class="card">
+        <h2 data-en="Before-You-Act Mirror">Before-You-Act Mirror</h2>
+        <p id="mirLead" style="margin-top:0"></p>
+        <div class="tw"><table style="min-width:560px"><thead><tr><th data-en="If sold on those days and bought back after">If sold on those days and bought back after</th><th class="n" data-en="Days tested">Days tested</th><th class="n" data-en="Came out ahead">Came out ahead</th><th class="n" data-en="Middle index">Middle index</th><th class="n" data-en="Worst index">Worst index</th><th class="n" data-en="Best index">Best index</th></tr></thead><tbody id="mirSell"></tbody></table></div>
+        <div class="tw" style="margin-top:12px"><table style="min-width:560px"><thead><tr><th data-en="If simply held from those days for">If simply held from those days for</th><th class="n" data-en="Days tested">Days tested</th><th class="n" data-en="Ended in a loss">Ended in a loss</th><th class="n" data-en="Middle yearly return">Middle yearly return</th><th class="n" data-en="Worst yearly return">Worst yearly return</th><th class="n" data-en="Best yearly return">Best yearly return</th></tr></thead><tbody id="mirHeld"></tbody></table></div>
+        <p class="note" style="margin-bottom:0" data-en="Index 100 means selling and coming back left the same number of units as simply holding; below 100 means fewer units. This describes past days only and recommends nothing.">Index 100 means selling and coming back left the same number of units as simply holding; below 100 means fewer units. This describes past days only and recommends nothing.</p>
+      </section>
+      <section class="card">
+        <h2 data-en="The Scare Ledger">The Scare Ledger</h2>
+        <p class="note" style="margin-top:0" data-en="₹1,00,000 in this fund on each frightening day: what it is worth today if simply held, and the difference today from selling that day and coming back later.">₹1,00,000 in this fund on each frightening day: what it is worth today if simply held, and the difference today from selling that day and coming back later.</p>
+        <div class="tw"><table class="wide"><thead><tr><th data-en="The day">The day</th><th class="n" data-en="Fund that day">Fund that day</th><th class="n" data-en="Held to today">Held to today</th><th class="n" data-en="Sold, back in 6 months">Sold, back in 6 months</th><th class="n" data-en="Sold, back in 12 months">Sold, back in 12 months</th></tr></thead><tbody id="scareRows"></tbody></table></div>
+      </section>
+      <section class="card">
+        <h2 data-en="Tactic Lab">Tactic Lab</h2>
+        <p id="tacLead" class="note" style="margin-top:0"></p>
+        <div class="tw"><table class="wide"><thead><tr><th data-en="Rule">Rule</th><th class="n" data-en="Times it acted">Times it acted</th><th class="n" data-en="Value today">Value today</th><th class="n" data-en="Against simply holding">Against simply holding</th><th class="n" data-en="Hold Index">Hold Index</th></tr></thead><tbody id="tacRows"></tbody></table></div>
+      </section>
+      <section class="card">
+        <h2 data-en="Launch Ledger">Launch Ledger</h2>
+        <p id="launchLead" class="note" style="margin-top:0"></p>
+        <div class="kpis" id="launchKpis"></div>
+        <div class="tw" style="margin-top:12px"><table style="min-width:420px"><thead><tr><th data-en="Years after the first day">Years after the first day</th><th class="n" data-en="Index against the reference fund">Index against the reference fund</th></tr></thead><tbody id="launchRows"></tbody></table></div>
+        <p class="note" style="margin-bottom:0" data-en="Index 100 means the fund did the same as simply holding the reference fund from the same day; above 100 means it did better.">Index 100 means the fund did the same as simply holding the reference fund from the same day; above 100 means it did better.</p>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===================== SIMULATOR ===================== -->
+  <div class="pane" id="pane-sim">
+    <section class="card noprint">
+      <h2 data-en="Crash Flight Simulator">Crash Flight Simulator</h2>
+      <div class="howto">
+        <h3 data-en="How to play">How to play</h3>
+        <span data-en="You start with ₹1,00,000 invested and a ₹10,000 monthly SIP in a real fund, at a real moment in the past. The fund's name and the dates are hidden. Move forward two or eight weeks at a time and choose to hold, sell, buy back, stop the SIP or restart it. At the end the fund and the dates are revealed, with what your choices cost against simply holding.">You start with ₹1,00,000 invested and a ₹10,000 monthly SIP in a real fund, at a real moment in the past. The fund's name and the dates are hidden. Move forward two or eight weeks at a time and choose to hold, sell, buy back, stop the SIP or restart it. At the end the fund and the dates are revealed, with what your choices cost against simply holding.</span>
+        <div class="m"><span class="tag">TIP</span><span data-en="Decide as you really would with your own money. The result is your panic threshold: how far the fund had fallen when you first sold or stopped.">Decide as you really would with your own money. The result is your panic threshold: how far the fund had fallen when you first sold or stopped.</span></div>
+      </div>
+      <div class="rulegrid">
+        <div><label data-en="Fund (scheme code); leave empty for a surprise fund">Fund (scheme code); leave empty for a surprise fund</label><input id="sFund"></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="simStart" data-en="Start a blind run">Start a blind run</button>
+        <button class="btn alt" id="simSample" data-en="Start on the sample fund">Start on the sample fund</button>
+      </div>
+      <div class="loading" id="load4"><b data-en="Loading">Loading</b><span>.</span><span>.</span><span>.</span></div>
+      <div id="err4" class="err" style="display:none"></div>
+    </section>
+    <section class="card" id="simGame" style="display:none">
+      <h2 id="simWeek"></h2>
+      <div class="kpis" id="simKpis"></div>
+      <div class="chart" id="c3" style="margin-top:12px"><canvas></canvas><div class="tip"></div></div>
+      <div class="legend"><span><i style="background:#10243a"></i><span data-en="Fund price, with 100 as the starting day">Fund price, with 100 as the starting day</span></span></div>
+      <div class="row noprint" style="margin-top:12px" id="simBtns">
+        <button class="btn" id="simHold2" data-en="Hold, move 2 weeks">Hold, move 2 weeks</button>
+        <button class="btn alt" id="simHold8" data-en="Hold, move 8 weeks">Hold, move 8 weeks</button>
+        <button class="btn alt" id="simSell"></button>
+        <button class="btn alt" id="simSip"></button>
+        <button class="btn alt" id="simEnd" data-en="End the run now">End the run now</button>
+      </div>
+    </section>
+    <section class="card" id="simReveal" style="display:none">
+      <h2 id="simRevTitle"></h2>
+      <div class="score">
+        <div class="dial" id="simDial"><div class="of" data-en="Hold Index">Hold Index</div><div class="num" id="simHi">–</div><div class="of" data-en="100 = same as simply holding">100 = same as simply holding</div><div class="cap" id="simCap"></div></div>
+        <div><div class="kpis" id="simRevKpis"></div></div>
+      </div>
+      <h3 class="s" data-en="Your moves">Your moves</h3>
+      <table><thead><tr><th data-en="Real date">Real date</th><th data-en="Move">Move</th><th class="n" data-en="Fund below its high">Fund below its high</th></tr></thead><tbody id="simMoves"></tbody></table>
+    </section>
+  </div>
+
   <!-- ===================== METHOD ===================== -->
   <div class="pane" id="pane-method">
     <section class="card">
@@ -295,6 +405,14 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
         <li data-en="Hold Index = 100 × (what you have from the priced decisions) ÷ (what leaving them alone would have given). The behaviour bill is the same gap in rupees.">Hold Index = 100 × (what you have from the priced decisions) ÷ (what leaving them alone would have given). The behaviour bill is the same gap in rupees.</li>
         <li data-en="The path of a decision: its difference is recalculated for every month since it was made, so you can see how long it looked right before it turned.">The path of a decision: its difference is recalculated for every month since it was made, so you can see how long it looked right before it turned.</li>
         <li data-en="Crash test: a fall starts on the first day the NAV is your chosen percentage below its peak and ends when the old peak is regained. Each reaction is valued today against simply holding.">Crash test: a fall starts on the first day the NAV is your chosen percentage below its peak and ends when the old peak is regained. Each reaction is valued today against simply holding.</li>
+      </ul>
+      <h3 class="s" data-en="The other tests">The other tests</h3>
+      <ul class="rules">
+        <li data-en="Before-You-Act Mirror: takes how far the fund is below its highest price today, finds every past day it was within 2 percentage points of that, and shows how selling and coming back, or simply holding, ended from those days.">Before-You-Act Mirror: takes how far the fund is below its highest price today, finds every past day it was within 2 percentage points of that, and shows how selling and coming back, or simply holding, ended from those days.</li>
+        <li data-en="Scare Ledger: nine of India's most frightening market days from 2008 to 2024, taken from press reports of the falls. Days before the fund's record starts are left out.">Scare Ledger: nine of India's most frightening market days from 2008 to 2024, taken from press reports of the falls. Days before the fund's record starts are left out.</li>
+        <li data-en="Tactic Lab: four popular rules run on the fund's whole record against a plain monthly SIP that is simply held: book profit at +20% and return after 6 months; sell at 10% below the high and return after 6 months; keep the SIP in cash until a 10% dip; pause the SIP near all-time highs. Idle cash earns the yearly rate you set.">Tactic Lab: four popular rules run on the fund's whole record against a plain monthly SIP that is simply held: book profit at +20% and return after 6 months; sell at 10% below the high and return after 6 months; keep the SIP in cash until a 10% dip; pause the SIP near all-time highs. Idle cash earns the yearly rate you set.</li>
+        <li data-en="Launch Ledger: the fund against simply holding a reference fund from the fund's first day in the record, for a lump sum and for a monthly SIP.">Launch Ledger: the fund against simply holding a reference fund from the fund's first day in the record, for a lump sum and for a monthly SIP.</li>
+        <li data-en="Crash Flight Simulator: a real fall from a real fund's record, replayed with the name and dates hidden. Money from a sale or a held-back instalment stays as cash until you buy back.">Crash Flight Simulator: a real fall from a real fund's record, replayed with the name and dates hidden. Money from a sale or a held-back instalment stays as cash until you buy back.</li>
       </ul>
       <h3 class="s" data-en="Tax and exit load">Tax and exit load</h3>
       <ul class="rules">
