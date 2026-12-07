@@ -109,6 +109,7 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
     <button class="tab" data-pane="crash" data-en="Crash-test a fund">Crash-test a fund</button>
     <button class="tab" data-pane="more" data-en="More fund tests">More fund tests</button>
     <button class="tab" data-pane="sim" data-en="Crash simulator">Crash simulator</button>
+    <button class="tab" data-pane="india" data-en="India's investors">India's investors</button>
     <button class="tab" data-pane="method" data-en="How it is priced">How it is priced</button>
   </nav>
 
@@ -207,6 +208,14 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
       <section class="card" id="timeCard" style="display:none">
         <h2 data-en="The bill in time">The bill in time</h2>
         <div class="kpis" id="timeKpis"></div>
+      </section>
+      <section class="card noprint" id="donateCard" style="display:none">
+        <h2 data-en="Add your result to India's Hold Index">Add your result to India's Hold Index</h2>
+        <p class="note" style="margin-top:0" data-en="India's Hold Index pools anonymous results from investors who choose to share them, so everyone can see how Indian investors' decisions compare with simply holding. Only the figures below are sent: no name, no contact details, no rupee amounts, no fund names and no dates finer than a year.">India's Hold Index pools anonymous results from investors who choose to share them, so everyone can see how Indian investors' decisions compare with simply holding. Only the figures below are sent: no name, no contact details, no rupee amounts, no fund names and no dates finer than a year.</p>
+        <table style="max-width:560px"><tbody id="donateRows"></tbody></table>
+        <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px"><input type="checkbox" id="donateOk" style="min-height:22px;width:22px;margin-top:2px"><span data-en="I agree to add these anonymous figures to India's Hold Index, to be shown only as totals and medians. I can remove them later with the code I will be given.">I agree to add these anonymous figures to India's Hold Index, to be shown only as totals and medians. I can remove them later with the code I will be given.</span></label>
+        <div class="row" style="margin-top:12px"><button class="btn" id="donateBtn" data-en="Add my result">Add my result</button></div>
+        <div id="donateMsg" class="flag" style="display:none"></div>
       </section>
       <section class="card" id="twinCard" style="display:none">
         <h2 data-en="Your calm twin">Your calm twin</h2>
@@ -392,6 +401,24 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
     </section>
   </div>
 
+  <!-- ===================== INDIA'S INVESTORS ===================== -->
+  <div class="pane" id="pane-india">
+    <section class="card">
+      <h2 data-en="India's Hold Index">India's Hold Index</h2>
+      <p class="note" style="margin-top:0" data-en="Pooled from investors who chose to add their own result from the “My decisions” tab. Figures appear once at least five people have added theirs, and any group smaller than five is withheld.">Pooled from investors who chose to add their own result from the “My decisions” tab. Figures appear once at least five people have added theirs, and any group smaller than five is withheld.</p>
+      <div id="cohortBox"><div class="loading" style="display:block"><b data-en="Loading">Loading</b><span>.</span><span>.</span><span>.</span></div></div>
+      <details style="margin-top:12px" class="noprint"><summary data-en="Remove my result">Remove my result</summary>
+        <div class="row" style="margin-top:8px"><input id="rmCode" placeholder="Removal code" style="flex:1;min-width:220px;font-family:JetBrains Mono,monospace"><button class="btn alt" id="rmBtn" data-en="Remove">Remove</button></div>
+        <div id="rmMsg" class="note" style="margin-top:6px"></div>
+      </details>
+    </section>
+    <section class="card">
+      <h2 data-en="Every category's investor gap">Every category's investor gap</h2>
+      <p class="note" style="margin-top:0" data-en="For each kind of fund, the yearly return of the funds themselves against the yearly return of the money investors actually put in and took out, worked out from SEBI's monthly figures on assets and net inflows. A negative gap means money tended to arrive before weaker months and leave before stronger ones.">For each kind of fund, the yearly return of the funds themselves against the yearly return of the money investors actually put in and took out, worked out from SEBI's monthly figures on assets and net inflows. A negative gap means money tended to arrive before weaker months and leave before stronger ones.</p>
+      <div id="gapBox"><div class="loading" style="display:block"><b data-en="Loading">Loading</b><span>.</span><span>.</span><span>.</span></div></div>
+    </section>
+  </div>
+
   <!-- ===================== METHOD ===================== -->
   <div class="pane" id="pane-method">
     <section class="card">
@@ -413,6 +440,18 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
         <li data-en="Tactic Lab: four popular rules run on the fund's whole record against a plain monthly SIP that is simply held: book profit at +20% and return after 6 months; sell at 10% below the high and return after 6 months; keep the SIP in cash until a 10% dip; pause the SIP near all-time highs. Idle cash earns the yearly rate you set.">Tactic Lab: four popular rules run on the fund's whole record against a plain monthly SIP that is simply held: book profit at +20% and return after 6 months; sell at 10% below the high and return after 6 months; keep the SIP in cash until a 10% dip; pause the SIP near all-time highs. Idle cash earns the yearly rate you set.</li>
         <li data-en="Launch Ledger: the fund against simply holding a reference fund from the fund's first day in the record, for a lump sum and for a monthly SIP.">Launch Ledger: the fund against simply holding a reference fund from the fund's first day in the record, for a lump sum and for a monthly SIP.</li>
         <li data-en="Crash Flight Simulator: a real fall from a real fund's record, replayed with the name and dates hidden. Money from a sale or a held-back instalment stays as cash until you buy back.">Crash Flight Simulator: a real fall from a real fund's record, replayed with the name and dates hidden. Money from a sale or a held-back instalment stays as cash until you buy back.</li>
+      </ul>
+      <h3 class="s" data-en="Every category's investor gap">Every category's investor gap</h3>
+      <ul class="rules">
+        <li data-en="Source: SEBI's monthly “Status of Mutual Fund Industry in India” pages, open-ended schemes, from April 2020. A scheduled job reads them again on the 14th of every month.">Source: SEBI's monthly “Status of Mutual Fund Industry in India” pages, open-ended schemes, from April 2020. A scheduled job reads them again on the 14th of every month.</li>
+        <li data-en="SEBI reports net inflows added up from April; each month's own inflow is the difference from the month before. Categories that SEBI renamed or split are joined back together (for example Multi Cap with Flexi Cap, and Value with Contra).">SEBI reports net inflows added up from April; each month's own inflow is the difference from the month before. Categories that SEBI renamed or split are joined back together (for example Multi Cap with Flexi Cap, and Value with Contra).</li>
+        <li data-en="The category's own return each month is its assets at the month's end, less that month's net inflow, divided by the assets a month earlier. The investors' return is the yearly rate that turns the opening assets plus every month's net inflow into the closing assets. Inflows are taken at the end of each month.">The category's own return each month is its assets at the month's end, less that month's net inflow, divided by the assets a month earlier. The investors' return is the yearly rate that turns the opening assets plus every month's net inflow into the closing assets. Inflows are taken at the end of each month.</li>
+        <li data-en="A month in which that sum implies a move of more than 35% is treated as a reclassification or a misprint, not a market move, and the longest unbroken stretch of months is used. Arbitrage funds are left out because their figures do not add up.">A month in which that sum implies a move of more than 35% is treated as a reclassification or a misprint, not a market move, and the longest unbroken stretch of months is used. Arbitrage funds are left out because their figures do not add up.</li>
+      </ul>
+      <h3 class="s" data-en="India's Hold Index">India's Hold Index</h3>
+      <ul class="rules">
+        <li data-en="Each donation holds the Hold Index, the behaviour bill as a share of money paid in, the years of history, the starting year, the number of priced decisions and moves a year, and each habit's count and share. Nothing else is sent or stored.">Each donation holds the Hold Index, the behaviour bill as a share of money paid in, the years of history, the starting year, the number of priced decisions and moves a year, and each habit's count and share. Nothing else is sent or stored.</li>
+        <li data-en="Donations are self-reported and cannot be checked against real statements, so the figures describe the people who chose to take part, not all of India's investors. An identical result can be added only once.">Donations are self-reported and cannot be checked against real statements, so the figures describe the people who chose to take part, not all of India's investors. An identical result can be added only once.</li>
       </ul>
       <h3 class="s" data-en="Tax and exit load">Tax and exit load</h3>
       <ul class="rules">
