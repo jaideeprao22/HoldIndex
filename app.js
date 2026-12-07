@@ -54,7 +54,9 @@ document.querySelectorAll('.tab').forEach(function (b) {
     document.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x === b); });
     document.querySelectorAll('.pane').forEach(function (p) { p.classList.toggle('on', p.id === 'pane-' + b.getAttribute('data-pane')); });
     if (last) drawMoney(); if (lastCrash) drawCrash(); if (sim) drawSim();
-    if (b.getAttribute('data-pane') === 'india') { loadCohort(); loadGap(); }
+    if (b.getAttribute('data-pane') === 'india') { loadCohort(); loadGap(); loadLock(); }
+    if (lastLab) drawSd(); if (lastRb) drawRb(); if (lastGt) drawGt();
+    setHash(b.getAttribute('data-pane'));
   };
 });
 
@@ -80,6 +82,7 @@ function chart(box, cfg) {
     g.textAlign = 'center'; g.textBaseline = 'top';
     var y0 = new Date(x0).getUTCFullYear(), y1 = new Date(x1).getUTCFullYear(), step = Math.max(1, Math.ceil((y1 - y0 + 1) / Math.max(2, Math.floor(pw / 56))));
     if (cfg.noDates) y1 = y0;
+    (cfg.xTicks || []).forEach(function (k) { var x = X(k[0]); g.beginPath(); g.moveTo(x, m.t + ph); g.lineTo(x, m.t + ph + 4); g.stroke(); g.fillText(k[1], x, m.t + ph + 7); });
     for (var yr = y0 + 1; yr <= y1; yr += step) { var t = Date.UTC(yr, 0, 1); if (t < x0 || t > x1) continue; var x = X(t); g.beginPath(); g.moveTo(x, m.t + ph); g.lineTo(x, m.t + ph + 4); g.stroke(); g.fillText(yr, x, m.t + ph + 7); }
     g.strokeStyle = '#9aa69f'; g.beginPath(); g.moveTo(m.l, m.t); g.lineTo(m.l, m.t + ph); g.lineTo(W - m.r, m.t + ph); g.stroke();
     cfg.series.forEach(function (s) { g.strokeStyle = s.color; g.lineWidth = s.width || 2; g.beginPath(); s.y.forEach(function (v, i) { var x = X(xs[i]), y = Y(v); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke(); });
@@ -194,7 +197,7 @@ function rules() { return { fallPct: +$('rFall').value || 10, buybackDays: +$('r
 // ---------- my decisions: run ----------
 $('sampleBtn').onclick = function () {
   $('err1').style.display = 'none';
-  try { var S = HoldIndexSample; show(HoldIndex.analyse(S.txns, S.navs, S.asOf, rules()), null, true); } catch (e) { fail('err1', e.message); }
+  try { var S = HoldIndexSample; show(HoldIndex.analyse(S.txns, S.navs, S.asOf, rules()), null, true, { txns: S.txns, navs: S.navs, asOf: S.asOf }); } catch (e) { fail('err1', e.message); }
 };
 $('runBtn').onclick = function () {
   var t = T[L()]; $('err1').style.display = 'none';
@@ -205,7 +208,7 @@ $('runBtn').onclick = function () {
   Promise.all(Object.keys(codes).map(function (c) { return fetchNav(c).then(function (x) { return [c, x]; }); })).then(function (all) {
     var navs = {}, names = {}, latest = 0;
     all.forEach(function (p) { navs[p[0]] = p[1].series; names[p[0]] = p[1].name; p[1].series.forEach(function (s) { var d = HoldIndex.parseDate(s[0]); if (d > latest) latest = d; }); });
-    show(HoldIndex.analyse(rows, navs, latest, rules()), names, false);
+    show(HoldIndex.analyse(rows, navs, latest, rules()), names, false, { txns: rows.map(function (r) { return { date: r.date, type: r.type, fund: r.fund, amount: r.amount, toFund: r.toFund }; }), navs: navs, asOf: latest });
   }).catch(function (e) { fail('err1', e.message); }).then(function () { busy('load1', false); });
 };
 function twinLog(result) {
@@ -217,7 +220,7 @@ function twinLog(result) {
   all = {}; all[h] = log.slice(-60); store('hi_twin', JSON.stringify(all));
   return log;
 }
-function show(result, names, isSample) { last = { result: result, names: names, isSample: isSample, twin: isSample ? null : twinLog(result) }; open = {}; render(); $('report').scrollIntoView({ behavior: 'smooth' }); }
+function show(result, names, isSample, ctx) { last = { result: result, names: names, isSample: isSample, twin: isSample ? null : twinLog(result), ctx: ctx || null, plan: null }; open = {}; render(); renderAct(); resetPlan(); $('report').scrollIntoView({ behavior: 'smooth' }); }
 
 function spark(pts) {
   var W = 260, H = 54, lo = 0, hi = 0; pts.forEach(function (p) { if (p[1] < lo) lo = p[1]; if (p[1] > hi) hi = p[1]; }); if (hi === lo) hi = lo + 1;
@@ -540,9 +543,212 @@ $('share2').onclick = function () {
   card({ head: (lastCrash.name || t.cSample) + ' · ' + t.cFalls.replace('{p}', c.settings.fallPct) + ': ' + c.summary.falls, sub: 'Hold Index · ' + t.cardSell.replace('{m}', s12.months).toLowerCase(), rows: rows }, s12.index.toFixed(0), s12.index >= 99.5 ? '' : s12.index >= 50 ? 'mid' : 'bad', 'holdindex-crash-test.png');
 };
 
+
+// =====================================================================
+// BATCH 2: acting today, commission ledger, decision labs, lock-in, gap through time, links and embeds
+// =====================================================================
+var lastLab = null, lastRb = null, lastGt = null, gapData = null;
+var pc1 = function (v) { return v == null ? '–' : (v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(1) + '%'; };
+var pp = function (v, d) { return v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d == null ? 1 : d) + '%'; };
+var ixs = function (v) { return '<span class="' + (v < 99.5 ? 'neg' : v > 100.5 ? 'pos' : '') + '">' + v.toFixed(0) + '</span>'; };
+function kpis(id, list) { $(id).innerHTML = list.map(function (x) { return '<div class="kpi"><small>' + esc(x[0]) + '</small><b class="' + (x[2] || '') + '">' + x[1] + '</b><small>' + esc(x[3] || '') + '</small></div>'; }).join(''); }
+
+// ---------- the cost of acting today ----------
+function renderAct() {
+  var card = $('actCard'); if (!last || !last.ctx) { card.style.display = 'none'; return; }
+  var r; try { r = HoldIndex.exitToday(last.ctx.txns, last.ctx.navs, last.ctx.asOf, { exitLoadPct: rules().exitLoadPct }); } catch (e) { card.style.display = 'none'; return; }
+  if (!r.funds.length) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  var tt = r.total;
+  kpis('actKpis', [['Held today', inr(tt.value)], ['Tax if everything were sold today (estimate)', inr(tt.tax), tt.tax > 0.5 ? 'neg' : ''], ['Exit load if sold today', inr(tt.load), tt.load > 0.5 ? 'neg' : ''], ['Cost of acting today, share of value', (tt.value ? 100 * tt.cost / tt.value : 0).toFixed(2) + '%']]);
+  var h = function (x) { return x.extraPct == null ? '–' : x.extraPct <= 0.005 ? '<span class="pos">none</span>' : '<span class="neg">+' + x.extraPct.toFixed(2) + '%</span>'; };
+  $('actRows').innerHTML = r.funds.map(function (f) { return '<tr><td>' + nm(f.fund) + '<div class="sub">assumed to keep earning ' + pc1(f.growthUsed) + ' a year</div></td><td class="n">' + inr(f.value) + '</td><td class="n">' + inr(f.tax) + '</td><td class="n">' + inr(f.load) + '</td><td class="n">' + f.costPct.toFixed(2) + '%</td><td class="n">' + f.hurdles.map(h).join(' / ') + '</td></tr>'; }).join('');
+  $('actNote').textContent = 'Rates used: ' + (r.rates.st * 100).toFixed(1) + '% on short-term gains, ' + (r.rates.lt * 100).toFixed(1) + '% on long-term gains above ' + inr(r.rates.exempt) + ' a year, valued on ' + dmy(r.asOf) + '. Each fund\'s row assumes it is the only fund sold this year; the total applies the yearly exemption once. Estimates only, before cess; debt funds are taxed differently.';
+}
+
+// ---------- finding a fund's Direct twin ----------
+function coreName(n) { return String(n).split(/\s+-\s+/)[0].replace(/\b(regular|direct|plan|growth|option|idcw|dividend|payout|reinvestment)\b/gi, ' ').replace(/[^a-z0-9& ]/gi, ' ').replace(/\s+/g, ' ').trim(); }
+function toks(n) { return coreName(n).toLowerCase().split(' ').filter(function (w) { return w && w !== 'fund' && w !== 'the' && w !== 'of'; }); }
+function optionOf(n) { return /idcw|dividend|payout|bonus/i.test(n) ? 'idcw' : 'growth'; }
+function findTwin(name) {
+  if (/direct/i.test(name)) return Promise.resolve(null);
+  var q = coreName(name); if (q.length < 3) return Promise.resolve(null);
+  return fetch('https://api.mfapi.in/mf/search?q=' + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (j) {
+    var a = toks(name), opt = optionOf(name), best = null, bs = 0;
+    (j || []).forEach(function (x) {
+      if (!/direct/i.test(x.schemeName) || optionOf(x.schemeName) !== opt) return;
+      var b = toks(x.schemeName), inter = a.filter(function (w) { return b.indexOf(w) >= 0; }).length, sc = inter / (a.length + b.length - inter || 1);
+      if (sc > bs) { bs = sc; best = x; }
+    });
+    return bs >= 0.6 ? { code: String(best.schemeCode), name: best.schemeName } : null;
+  }).catch(function () { return null; });
+}
+
+// ---------- the commission ledger ----------
+function resetPlan() {
+  var card = $('planCard'); card.style.display = last && last.ctx ? 'block' : 'none';
+  $('planPick').style.display = 'none'; $('planOut').style.display = 'none'; $('errPlan').style.display = 'none';
+}
+$('planFind').onclick = function () {
+  if (!last || !last.ctx) return; $('errPlan').style.display = 'none';
+  if (last.isSample) { fail('errPlan', 'The sample funds are invented, so they have no Direct twin. Price your own history to use this.'); return; }
+  var funds = Object.keys(last.ctx.navs); busy('loadPlan', true);
+  Promise.all(funds.map(function (f) { return findTwin((last.names && last.names[f]) || f).then(function (t) { return [f, t]; }); })).then(function (all) {
+    $('planPickRows').innerHTML = all.map(function (p) { var f = p[0], t = p[1], direct = /direct/i.test((last.names && last.names[f]) || ''); return '<tr><td>' + nm(f) + '</td><td><input class="fundbox" data-twin="' + esc(f) + '" value="' + esc(t ? t.code : '') + '" placeholder="' + (direct ? 'already a Direct plan' : 'not found: type a code') + '" style="width:130px"> <span class="sub">' + esc(t ? t.name : '') + '</span></td></tr>'; }).join('');
+    $('planPick').style.display = 'block';
+  }).then(function () { busy('loadPlan', false); });
+};
+$('planRun').onclick = function () {
+  if (!last || !last.ctx) return; $('errPlan').style.display = 'none';
+  var pairs = Array.prototype.map.call(document.querySelectorAll('[data-twin]'), function (i) { return [i.getAttribute('data-twin'), i.value.trim()]; }).filter(function (p) { return p[1]; });
+  if (!pairs.length) { fail('errPlan', 'Enter at least one twin scheme code.'); return; }
+  busy('loadPlan', true);
+  Promise.all(pairs.map(function (p) { return fetchNav(p[1]).then(function (x) { return [p[0], x]; }); })).then(function (all) {
+    var tw = {}, tnames = {}; all.forEach(function (p) { tw[p[0]] = p[1].series; tnames[p[0]] = p[1].name; });
+    var r = HoldIndex.twinReplay(last.ctx.txns, last.ctx.navs, tw, last.ctx.asOf);
+    kpis('planKpis', [['Your funds today', inr(r.actual)], ['Same decisions in the twin plans', inr(r.twin)], ['What the plan choice cost', sgn(-r.diff), r.diff > 0.5 ? 'neg' : 'pos'], ['Yearly return: yours / twin', pc1(r.actualXirr) + ' / ' + pc1(r.twinXirr), '', r.yearlyGap == null ? '' : 'a gap of ' + (r.yearlyGap * 100).toFixed(2) + ' points a year']]);
+    $('planRows').innerHTML = r.perFund.map(function (x) { return '<tr><td>' + nm(x.fund) + (x.hasTwin ? '<div class="sub">twin: ' + esc(tnames[x.fund]) + '</div>' : '<div class="sub">no twin</div>') + '</td><td class="n">' + inr(x.actual) + '</td><td class="n">' + inr(x.twin) + '</td><td class="n ' + cls(-x.diff) + '">' + sgn(-x.diff) + '</td></tr>'; }).join('');
+    $('planOut').style.display = 'block';
+  }).catch(function (e) { fail('errPlan', e.message); }).then(function () { busy('loadPlan', false); });
+};
+
+// ---------- decision labs (one fund) ----------
+mountSearch('q5', 'q5Btn', 'q5Out', function (c) { $('lFund').value = c; $('lTwin').value = ''; });
+function runLabs(f, twin, isSample) {
+  var hor = +$('lHor').value || 3, liq = $('lLiq').value === '' ? 6.5 : +$('lLiq').value, fd = $('lFd').value === '' ? 7 : +$('lFd').value;
+  lastLab = { name: f.name, isSample: isSample, stp: HoldIndex.stpLab(f.series, { liquidPct: liq, horizonMonths: 12 * hor }), sd: HoldIndex.sipDates(f.series), fd: HoldIndex.fdLine(f.series, { fdPct: fd }), rd: twin ? { twinName: twin.name, r: HoldIndex.sinceLaunch(f.series, twin.series) } : null, hor: hor, liq: liq };
+  renderLabs(); $('labRep').scrollIntoView({ behavior: 'smooth' });
+}
+function renderLabs() {
+  var m = lastLab; $('labRep').style.display = 'block';
+  $('stpLead').textContent = m.name + ': ₹1,00,000 on the first day of every month from ' + (m.stp.from ? dmy(m.stp.from) : '–') + ' to ' + (m.stp.lastStart ? dmy(m.stp.lastStart) : '–') + ', put in at once or moved across from a liquid fund earning ' + m.liq + '% a year, each valued ' + m.hor + ' year' + (m.hor > 1 ? 's' : '') + ' later.';
+  $('stpRows').innerHTML = m.stp.results.map(function (x) { var a = x.all, f = x.afterFall; return a.n ? '<tr><td>' + x.months + ' months</td><td class="n">' + a.n + '</td><td class="n">' + (a.lumpAheadShare * 100).toFixed(0) + '%</td><td class="n ' + cls(a.median) + '">' + pp(a.median) + '</td><td class="n">' + pp(a.worst, 0) + ' / ' + pp(a.best, 0) + '</td><td class="n">' + (f.n ? (f.lumpAheadShare * 100).toFixed(0) + '% <span class="sub">of ' + f.n + '</span>' : '–') + '</td></tr>' : '<tr><td>' + x.months + ' months</td><td class="n sub" colspan="5">record too short</td></tr>'; }).join('');
+  var sd = m.sd;
+  $('sdLead').textContent = 'A ₹10,000 monthly SIP in ' + m.name + ' from ' + dmy(sd.from) + ' to ' + dmy(sd.asOf) + ', placed on each day of the month from 1 to 28.';
+  kpis('sdKpis', [['Best day over the whole record', String(sd.bestDay)], ['Worst day', String(sd.worstDay)], ['Gap between them, whole record', sd.fullSpreadPct.toFixed(2) + '%', '', 'of the final value'], ['Middle gap between best and worst day in a 5-year window', sd.medianSpreadPct == null ? '–' : sd.medianSpreadPct.toFixed(2) + '%', '', sd.windows + ' windows tested']]);
+  drawSd();
+  var fd = m.fd;
+  $('fdLead').textContent = fd.yearsToTarget ? m.name + ': held for ' + fd.yearsToTarget + ' year' + (fd.yearsToTarget > 1 ? 's' : '') + ' or more, at least 95% of past start dates beat a ' + fd.fdPct + '% fixed deposit.' : m.name + ': no holding period in this record beat a ' + fd.fdPct + '% fixed deposit from at least 95% of start dates.';
+  $('fdRows').innerHTML = fd.rows.map(function (x) { var lab = x.years === 1 ? '1 year' : x.years + ' years'; return x.n ? '<tr><td>' + lab + '</td><td class="n">' + x.n + '</td><td class="n ' + (x.beatShare < 0.95 ? 'neg' : 'pos') + '">' + (x.beatShare * 100).toFixed(0) + '%</td><td class="n ' + cls(x.medianExcess) + '">' + pp(x.medianExcess * 100) + '</td><td class="n ' + cls(x.worst) + '">' + pc1(x.worst) + '</td></tr>' : '<tr><td>' + lab + '</td><td class="n sub" colspan="4">record too short</td></tr>'; }).join('');
+  if (m.rd) {
+    var r = m.rd.r;
+    $('rdLead').textContent = m.name + ' against ' + m.rd.twinName + ', from ' + dmy(r.from) + ' to ' + dmy(r.asOf) + '.';
+    kpis('rdKpis', [['Yearly return: this plan / twin', pc1(r.fundCagr) + ' / ' + pc1(r.refCagr), '', 'a gap of ' + ((r.refCagr - r.fundCagr) * 100).toFixed(2) + ' points a year'], ['₹1,00,000 lump sum: this plan / twin', short(r.lump.fund) + ' / ' + short(r.lump.ref), r.lump.diff < -0.5 ? 'neg' : '', 'cost ' + sgn(r.lump.diff)], ['₹10,000 monthly SIP: this plan / twin', short(r.sip.fund) + ' / ' + short(r.sip.ref), r.sip.diff < -0.5 ? 'neg' : '', 'cost ' + sgn(r.sip.diff)]]);
+  } else { $('rdLead').textContent = m.isSample ? 'The sample fund is invented, so it has no Direct twin.' : /direct/i.test(m.name) ? 'This is already a Direct plan. Pick its Regular plan to see what the commission costs.' : 'No Direct twin was found for this fund. Type its scheme code in the “Direct twin” box and run again.'; $('rdKpis').innerHTML = ''; }
+}
+function drawSd() {
+  if (!lastLab || !$('pane-labs').classList.contains('on')) return; var d = lastLab.sd.days;
+  chart($('c5'), { x: d.map(function (x) { return x.day; }), noDates: true, zero: false, xTicks: [1, 5, 10, 15, 20, 25, 28].map(function (v) { return [v, String(v)]; }), series: [{ y: d.map(function (x) { return x.value; }), color: '#10243a' }], fmtY: function (v) { return v >= 1e5 ? '₹' + (v / 1e5).toFixed(2) + ' L' : '₹' + Math.round(v / 1e3) + 'K'; }, tip: function (i) { return 'Day ' + d[i].day + ': <b>' + inr(d[i].value) + '</b><br>yearly return ' + pc1(d[i].xirr) + '<br>best in ' + d[i].bestWindows + ' windows'; } });
+}
+$('labSample').onclick = function () { $('err5').style.display = 'none'; var S = HoldIndexSample; try { runLabs({ name: S.fundA, series: S.navs[S.fundA] }, null, true); } catch (e) { fail('err5', e.message); } };
+$('labBtn').onclick = function () {
+  var code = $('lFund').value.trim(), tw = $('lTwin').value.trim(); $('err5').style.display = 'none';
+  if (!code) { fail('err5', T[L()].pickFund); return; }
+  busy('load5', true);
+  fetchNav(code).then(function (f) {
+    var twin = tw ? fetchNav(tw) : findTwin(f.name).then(function (t) { if (!t) return null; $('lTwin').value = t.code; return fetchNav(t.code); });
+    return twin.then(function (t) { runLabs(f, t, false); });
+  }).catch(function (e) { fail('err5', e.message); }).then(function () { busy('load5', false); });
+};
+
+// ---------- rebalance lab ----------
+function runRb(e, d) {
+  var r = HoldIndex.rebalanceLab(e.series, d.series, { equityPct: +$('rbW').value || 60, bandPct: +$('rbBand').value || 5 });
+  lastRb = r; $('rbOut').style.display = 'block';
+  $('rbLead').textContent = '₹1,00,000 split ' + r.settings.equityPct + ':' + (100 - r.settings.equityPct) + ' between ' + e.name + ' and ' + d.name + ', from ' + dmy(r.from) + ' to ' + dmy(r.asOf) + '.';
+  var lab = { held: 'Simply held', yearly: 'Rebalanced every year', band: 'Rebalanced at a ' + r.settings.bandPct + '-point band' };
+  $('rbRows').innerHTML = [r.held, r.yearly, r.band].map(function (x) { return '<tr><td>' + lab[x.mode] + '</td><td class="n">' + x.rebalances + '</td><td class="n">' + inr(x.value) + '</td><td class="n">' + pc1(x.cagr) + '</td><td class="n neg">−' + x.worstFallPct.toFixed(1) + '%</td><td class="n">' + x.endEquityPct.toFixed(0) + '%</td><td class="n">' + ixs(x.index) + '</td></tr>'; }).join('');
+  drawRb();
+}
+function drawRb() {
+  if (!lastRb || !$('pane-labs').classList.contains('on')) return; var r = lastRb, xs = r.held.series.map(function (p) { return p[0]; }), at = function (ser) { return xs.map(function (t, i) { return ser[Math.min(i, ser.length - 1)][1]; }); };
+  var a = at(r.held.series), b = at(r.yearly.series), c = at(r.band.series);
+  chart($('c6'), { x: xs, series: [{ y: a, color: '#10243a' }, { y: b, color: '#0b7a4b' }, { y: c, color: '#b8860b' }], fmtY: short, tip: function (i) { return dmyT(xs[i]) + '<br>Held <b>' + inr(a[i]) + '</b><br>Yearly <b>' + inr(b[i]) + '</b><br>Band <b>' + inr(c[i]) + '</b>'; } });
+}
+$('rbSample').onclick = function () { $('err6').style.display = 'none'; var S = HoldIndexSample; try { runRb({ name: S.fundA, series: S.navs[S.fundA] }, { name: S.fundB, series: S.navs[S.fundB] }); } catch (e) { fail('err6', e.message); } };
+$('rbBtn').onclick = function () {
+  var a = $('rbEq').value.trim(), b = $('rbDebt').value.trim(); $('err6').style.display = 'none';
+  if (!a || !b) { fail('err6', 'Enter both scheme codes.'); return; }
+  busy('load6', true);
+  Promise.all([fetchNav(a), fetchNav(b)]).then(function (r) { runRb(r[0], r[1]); }).catch(function (e) { fail('err6', e.message); }).then(function () { busy('load6', false); });
+};
+
+// ---------- winner-chase lab ----------
+function runCh(list) {
+  var r = HoldIndex.chaseLab(list); $('chOut').style.display = 'block';
+  $('chLead').textContent = '₹1,00,000 from ' + dmy(r.from) + ' to ' + dmy(r.asOf) + ' (' + r.years.toFixed(1) + ' years), across ' + list.length + ' funds.';
+  var w = r.chaseWinner, l = r.chaseLoser, n = r.held.length;
+  kpis('chKpis', [['Chasing last year\'s winner', inr(w.value), '', pc1(w.cagr) + ' a year · ' + w.switches + ' switches'], ['Its place among simply holding each fund', w.rank + ' of ' + (n + 1)], ['Against holding all equally: index', ixs(w.index)], ['Chasing last year\'s loser instead', inr(l.value), '', pc1(l.cagr) + ' a year · index ' + l.index.toFixed(0)]]);
+  $('chHeld').innerHTML = r.held.map(function (h) { return '<tr><td>' + esc(h.name) + '</td><td class="n">' + inr(h.value) + '</td><td class="n">' + pc1(h.cagr) + '</td></tr>'; }).join('') + '<tr><td><b>All held in equal parts</b></td><td class="n"><b>' + inr(r.equalHeld) + '</b></td><td class="n"></td></tr>';
+  $('chPicks').innerHTML = w.picks.map(function (p) { return '<tr><td>' + dmy(p.date) + '</td><td>' + esc(p.fund) + '</td><td class="n">' + pp(p.trailingPct) + '</td><td class="n ' + cls(p.periodPct) + '">' + pp(p.periodPct) + '</td></tr>'; }).join('');
+}
+$('chSample').onclick = function () { $('err7').style.display = 'none'; var S = HoldIndexSample; try { runCh([{ name: S.fundA, series: S.navs[S.fundA] }, { name: S.fundB, series: S.navs[S.fundB] }]); } catch (e) { fail('err7', e.message); } };
+$('chBtn').onclick = function () {
+  var codes = $('chList').value.split(/[,\s]+/).filter(Boolean); $('err7').style.display = 'none';
+  if (codes.length < 2 || codes.length > 6) { fail('err7', 'Enter two to six scheme codes.'); return; }
+  busy('load7', true);
+  Promise.all(codes.map(fetchNav)).then(function (r) { runCh(r); }).catch(function (e) { fail('err7', e.message); }).then(function () { busy('load7', false); });
+};
+
+// ---------- the lock-in experiment and the gap through time ----------
+var lockLoaded = false;
+function loadLock() {
+  if (lockLoaded) return; lockLoaded = true;
+  fetch('data/categories.json?v=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('none'); return r.json(); }).then(function (d) {
+    gapData = d;
+    var L = HoldIndex.lockInStudy(d), g = function (v) { return v == null ? '–' : '<span class="' + (v < -0.0005 ? 'neg' : v > 0.0005 ? 'pos' : '') + '">' + (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(1) + '%</span>'; };
+    var h = '<div class="kpis"><div class="kpi"><small>ELSS investor gap, a year</small><b>' + g(L.locked.gap) + '</b><small>' + esc(L.locked.from + ' to ' + L.locked.to) + '</small></div><div class="kpi"><small>Middle gap of ' + L.peersTotal + ' open equity categories</small><b>' + g(L.peerMedianGap) + '</b></div><div class="kpi"><small>What the lock-in was worth, a year</small><b>' + g(L.lockInAdvantage) + '</b><small>ELSS gap minus the middle open gap</small></div><div class="kpi"><small>Open categories with a worse gap than ELSS</small><b>' + L.peersBelow + ' of ' + L.peersTotal + '</b></div></div>';
+    h += '<div class="tw" style="margin-top:12px"><table class="wide"><thead><tr><th>Category</th><th class="n">Investor gap, a year</th><th class="n">Last 3 years</th></tr></thead><tbody><tr><td><b>ELSS (locked for 3 years)</b></td><td class="n"><b>' + g(L.locked.gap) + '</b></td><td class="n">' + g(L.locked.recentGap) + '</td></tr>' + L.peers.map(function (p) { return '<tr><td>' + esc(p.category) + '</td><td class="n">' + g(p.gap) + '</td><td class="n">' + g(p.recentGap) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    h += '<p class="note" style="margin-bottom:0">From SEBI\'s monthly figures. ELSS money also arrives mostly in January to March for tax reasons, so the calendar shapes its timing as well as the lock-in. This describes what happened; it is not advice to choose any category.</p>';
+    $('lockBox').innerHTML = h;
+    var names = Object.keys(d.categories).filter(function (n) { return !HoldIndex.GAP_EXCLUDED[n]; }).sort();
+    $('gtCat').innerHTML = names.map(function (n) { return '<option' + (n === 'Mid Cap' ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+    runGt();
+  }).catch(function () { lockLoaded = false; $('lockBox').innerHTML = '<p class="note">' + esc(T[L()].gNone) + '</p>'; });
+}
+function runGt() {
+  if (!gapData) return; lastGt = HoldIndex.gapTimeline(gapData, $('gtCat').value); var p = lastGt.points;
+  if (!p.length) { $('gtNote').textContent = 'Too few unbroken months for this category.'; return; }
+  var worst = p.reduce(function (a, b) { return b.gap != null && (a == null || b.gap < a.gap) ? b : a; }, null), now = p[p.length - 1];
+  $('gtNote').textContent = 'Latest 12 months to ' + now.month + ': funds ' + pc1(now.categoryReturn) + ', investors ' + pc1(now.investorReturn) + ', gap ' + pp(now.gap * 100) + '. Widest gap: ' + pp(worst.gap * 100) + ' in the 12 months to ' + worst.month + '.';
+  drawGt();
+}
+function drawGt() {
+  if (!lastGt || !lastGt.points.length || !$('pane-india').classList.contains('on')) return; var p = lastGt.points.filter(function (x) { return x.gap != null; });
+  var xs = p.map(function (x) { var a = x.month.split('-'); return Date.UTC(+a[0], +a[1] - 1, 15); });
+  chart($('c7'), { x: xs, series: [{ y: p.map(function (x) { return x.gap * 100; }), color: '#b3261e' }], fmtY: function (v) { return v.toFixed(1) + '%'; }, tip: function (i) { return '12 months to ' + p[i].month + '<br>gap <b>' + pp(p[i].gap * 100) + '</b><br>funds ' + pc1(p[i].categoryReturn) + ' · investors ' + pc1(p[i].investorReturn); } });
+}
+$('gtCat').onchange = runGt;
+
+// ---------- links to any test, and an embeddable crash test ----------
+function setHash(pane, params) { var q = params ? '?' + Object.keys(params).filter(function (k) { return params[k] !== '' && params[k] != null; }).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&') : ''; try { history.replaceState(null, '', '#' + pane + q); } catch (e) {} }
+function copyLink(msgId, pane, params) {
+  setHash(pane, params); var url = location.href, m = $(msgId);
+  m.innerHTML = 'Link to this test: <a href="' + esc(url) + '">' + esc(url) + '</a>'; m.style.display = 'block';
+  try { navigator.clipboard.writeText(url).then(function () { m.innerHTML = 'Copied: <a href="' + esc(url) + '">' + esc(url) + '</a>'; }); } catch (e) {}
+}
+$('crashLink').onclick = function () { if (!$('cFund').value.trim()) { fail('err2', T[L()].pickFund); return; } copyLink('linkMsg2', 'crash', { fund: $('cFund').value.trim(), fall: $('cFall').value, sw: $('cSwitch').value.trim(), cmp: $('cCompare').value.replace(/\s+/g, '') }); };
+$('moreLink').onclick = function () { if (!$('mFund').value.trim()) { fail('err3', T[L()].pickFund); return; } copyLink('linkMsg3', 'more', { fund: $('mFund').value.trim(), ref: $('mRef').value.trim() }); };
+$('labLink').onclick = function () { if (!$('lFund').value.trim()) { fail('err5', T[L()].pickFund); return; } copyLink('linkMsg5', 'labs', { fund: $('lFund').value.trim(), twin: $('lTwin').value.trim(), fd: $('lFd').value, liq: $('lLiq').value, hor: $('lHor').value }); };
+$('crashEmbed').onclick = function () {
+  var code = $('cFund').value.trim(); if (!code) { fail('err2', T[L()].pickFund); return; }
+  var src = location.origin + location.pathname.replace(/[^\/]*$/, '') + 'embed.html?fund=' + encodeURIComponent(code) + '&fall=' + encodeURIComponent($('cFall').value);
+  $('embedCode').value = '<iframe src="' + src + '" width="100%" height="380" style="border:0;max-width:640px" loading="lazy" title="HoldIndex crash test"></iframe>';
+  $('embedBox').style.display = 'block'; $('embedCode').select();
+};
+function openFromHash() {
+  var h = location.hash.replace(/^#/, ''); if (!h) return;
+  var pane = h.split('?')[0], q = {}; (h.split('?')[1] || '').split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) q[p[0]] = decodeURIComponent(p[1] || ''); });
+  var tab = document.querySelector('.tab[data-pane="' + pane + '"]'); if (!tab) return; tab.click();
+  if (pane === 'crash' && q.fund) { $('cFund').value = q.fund; if (q.fall) $('cFall').value = q.fall; if (q.sw) $('cSwitch').value = q.sw; if (q.cmp) $('cCompare').value = q.cmp.replace(/,/g, ', '); $('crashBtn').click(); }
+  if (pane === 'more' && q.fund) { $('mFund').value = q.fund; if (q.ref) $('mRef').value = q.ref; $('moreBtn').click(); }
+  if (pane === 'labs' && q.fund) { $('lFund').value = q.fund; if (q.twin) $('lTwin').value = q.twin; if (q.fd) $('lFd').value = q.fd; if (q.liq) $('lLiq').value = q.liq; if (q.hor) $('lHor').value = q.hor; $('labBtn').click(); }
+}
+
 // ---------- start ----------
 try { rows = JSON.parse(load('hi_rows') || '[]') || []; } catch (e) { rows = []; }
 if (!rows.length) rows = [{ date: '', type: 'sip', fund: '', amount: '', toFund: '' }];
-var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { drawMoney(); drawCrash(); drawSim(); }, 150); });
+var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { drawMoney(); drawCrash(); drawSim(); drawSd(); drawRb(); drawGt(); }, 150); });
 drawRows();
+openFromHash();
 })();

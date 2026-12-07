@@ -315,5 +315,78 @@ const r = H.analyse(S.txns, S.navs, S.asOf);
   ok('cohort payload carries ratios only; aggregates withhold groups under five donors');
 }
 
+
+// ==== BATCH 2 =================================================================
+const daily = (from, to, f) => { const out = []; for (let t = Date.UTC(...from); t <= Date.UTC(...to); t += 86400000) out.push([new Date(t).toISOString().slice(0, 10), f(t)]); return out; };
+const Y = 365.25 * 86400000, T0 = Date.UTC(2010, 0, 1);
+const grow = (r) => (t) => 100 * Math.pow(1 + r, (t - T0) / Y);
+
+// ---- exitToday: tax, exit load and the switch hurdle ----------------------
+{
+  const navs = { X: [['2025-06-01', 10], ['2025-12-01', 20]] };
+  const r = H.exitToday([{ date: '2025-06-01', type: 'BUY', fund: 'X', amount: 1000 }], navs, '2025-12-01', { growthPct: 10 });
+  const f = r.funds[0];
+  near(f.value, 2000, 1e-9, 'value'); near(f.stGain, 1000, 1e-9, 'short-term gain');
+  near(f.tax, 200, 1e-9, 'tax at 20%'); near(f.load, 20, 1e-9, 'exit load 1% of 2000'); near(f.cost, 220, 1e-9, 'cost');
+  const g = H.exitToday([{ date: '2015-01-01', type: 'BUY', fund: 'X', amount: 1000 }], { X: [['2015-01-01', 10], ['2025-12-01', 20]] }, '2025-12-01', { growthPct: 0 }).funds[0];
+  near(g.cost, 0, 1e-9, 'long-term gain under the exemption is tax free'); near(g.hurdles[1].extraPct, 0, 1e-6, 'no cost means no hurdle');
+  assert.ok(f.hurdles.every(h => h.extraPct > 0), 'a real cost needs a positive hurdle');
+  ok('cost of acting today: short-term tax, exit load and hurdle match hand arithmetic');
+}
+
+// ---- twinReplay: the same rupees in a twin plan ----------------------------
+{
+  const navs = { X: [['2020-01-01', 10], ['2021-01-01', 10], ['2022-01-01', 10]] }, twin = { X: [['2020-01-01', 10], ['2021-01-01', 10.5], ['2022-01-01', 11]] };
+  const tx = [{ date: '2020-01-01', type: 'BUY', fund: 'X', amount: 1000 }, { date: '2021-01-01', type: 'SELL', fund: 'X', amount: 500 }];
+  const r = H.twinReplay(tx, navs, twin, '2022-01-01');
+  near(r.actual, 500, 1e-9, 'actual'); near(r.twin, (100 - 500 / 10.5) * 11, 1e-9, 'twin'); assert.ok(r.yearlyGap > 0);
+  near(H.twinReplay(tx, navs, {}, '2022-01-01').diff, 0, 1e-9, 'no twin, no gap');
+  ok('commission ledger replays the same rupees in the twin plan');
+}
+
+// ---- stpLab, sipDates, fdLine on prices with known shapes ------------------
+{
+  const flat = daily([2010, 0, 1], [2016, 0, 1], () => 100);
+  const a = H.stpLab(flat, { liquidPct: 0 });
+  a.results.forEach(x => { near(x.all.median, 0, 1e-9, 'flat prices, no interest: lump equals STP'); assert.strictEqual(x.all.lumpAheadShare, 0); });
+  H.stpLab(flat, { liquidPct: 6.5 }).results.forEach(x => assert.ok(x.all.median < 0, 'interest on the parked money puts STP ahead on flat prices'));
+  const sd = H.sipDates(flat);
+  near(sd.fullSpreadPct, 0, 1e-9, 'flat prices: every SIP day ends equal'); near(sd.medianSpreadPct, 0, 1e-9);
+  const ten = daily([2010, 0, 1], [2022, 0, 1], grow(0.10));
+  const fd7 = H.fdLine(ten, { fdPct: 7 }), fd12 = H.fdLine(ten, { fdPct: 12 });
+  fd7.rows.filter(x => x.n).forEach(x => { assert.strictEqual(x.beatShare, 1); near(x.medianExcess, 0.03, 0.002); });
+  fd12.rows.filter(x => x.n).forEach(x => assert.strictEqual(x.beatShare, 0));
+  assert.strictEqual(fd7.yearsToTarget, 1); assert.strictEqual(fd12.yearsToTarget, null);
+  ok('STP lab, SIP date lab and FD line behave exactly on flat and steady prices');
+}
+
+// ---- rebalanceLab and chaseLab ---------------------------------------------
+{
+  const s = daily([2010, 0, 1], [2016, 0, 1], grow(0.08));
+  const r = H.rebalanceLab(s, s, { equityPct: 60 });
+  near(r.yearly.index, 100, 1e-9, 'identical funds: rebalancing changes nothing'); assert.strictEqual(r.band.rebalances, 0);
+  near(r.held.cagr, 0.08, 0.001, 'yearly return');
+  const fast = daily([2010, 0, 1], [2018, 0, 1], grow(0.20)), slow = daily([2010, 0, 1], [2018, 0, 1], grow(0.05));
+  const c = H.chaseLab([{ name: 'Fast', series: fast }, { name: 'Slow', series: slow }]);
+  near(c.chaseWinner.value, c.held[0].value, 1e-6, 'chasing the winner = holding the steady winner'); assert.strictEqual(c.chaseWinner.switches, 0);
+  near(c.chaseLoser.value, c.held[1].value, 1e-6, 'chasing the loser = holding the steady loser');
+  ok('rebalance lab and winner-chase lab match the closed-form cases');
+}
+
+// ---- gapTimeline and lockInStudy ------------------------------------------
+{
+  const months = [], aum = [], flow = [];
+  for (let i = 0; i < 40; i++) { months.push(`20${20 + Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, '0')}`); aum.push(100 * Math.pow(1.01, i)); flow.push(i ? 0 : null); }
+  const ds = { months, categories: { 'ELSS (Tax Saver)': { aum, flow }, 'Large Cap': { aum, flow } } };
+  const g = H.gapTimeline(ds, 'Large Cap');
+  assert.strictEqual(g.points.length, 40 - 1 - 12 + 1 - 1 + 1);
+  g.points.forEach(p => { near(p.gap, 0, 1e-9, 'no flows: investors earn what the category earns'); near(p.categoryReturn, Math.pow(1.01, 12) - 1, 1e-9); });
+  const L = H.lockInStudy(ds, { peers: ['Large Cap'] });
+  near(L.lockInAdvantage, 0, 1e-9); assert.strictEqual(L.peersTotal, 1);
+  const real = H.lockInStudy(require('../data/categories.json'));
+  assert.ok(real.peersTotal >= 5 && real.lockInAdvantage != null);
+  ok('investor gap through time and the lock-in study agree with a no-flow category');
+}
+
 console.log(`\nAll ${n} checks passed.`);
 console.log(JSON.stringify({ holdIndex: +r.holdIndex.toFixed(1), bill: Math.round(r.bill), value: Math.round(r.totals.value), holdValue: Math.round(r.totals.holdValue), xirrPct: +(r.totals.xirr * 100).toFixed(2), rows: r.decisions.map(d => [d.date, d.label, Math.round(d.amount), d.leftAlone && Math.round(d.leftAlone), d.have && Math.round(d.have), d.diff && Math.round(d.diff)]) }, null, 1));
