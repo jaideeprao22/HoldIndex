@@ -1,0 +1,4 @@
+cli/*.egg-info/
+cli/build/
+__pycache__/
+.pytest_cache/
