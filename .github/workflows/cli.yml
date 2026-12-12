@@ -1,0 +1,27 @@
+name: CLI tests
+on:
+  push:
+    paths: ["cli/**", "engine.js", "sample.js", ".github/workflows/cli.yml"]
+  pull_request:
+    paths: ["cli/**", "engine.js", "sample.js", ".github/workflows/cli.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install the CLI from the repo
+        run: pip install "./cli[dev]"
+      - name: Offline tests
+        run: pytest -q cli/cli_anything/holdindex/tests/test_core.py
+      - name: Live tests (real AMFI and SEBI data)
+        env: { HOLDINDEX_E2E: "1" }
+        run: pytest -q cli/cli_anything/holdindex/tests/test_full_e2e.py
+      - name: Smoke run
+        run: cli-anything-holdindex sample && cli-anything-holdindex --json crash-test 122639 | head -c 400

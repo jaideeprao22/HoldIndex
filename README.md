@@ -129,6 +129,19 @@ Twenty-eight checks, including: one switch against hand arithmetic; flat prices 
 
 The donations are stored through a small server function (`api/cohort.js`) in a Postbase project. Set one environment variable in Vercel: `POSTBASE_SERVICE_KEY` (and `POSTBASE_URL` if the database is not at https://db.clinoble.com). The table is created on first use. Until the key is set, the site says the cohort is being set up.
 
+## Command line and AI agents
+
+`cli-anything-holdindex` runs the same engine from a terminal or an AI agent (Claude Code, Cursor, Codex), with `--json` output on every command. Needs Python 3.10+ and Node.js 18+.
+
+```
+pip install "git+https://github.com/jaideeprao22/HoldIndex.git#subdirectory=cli"
+cli-anything-holdindex sample
+cli-anything-holdindex crash-test 122639
+cli-anything-holdindex --json analyse my-history.csv
+```
+
+Commands, CSV format and the agent skill file: [cli/cli_anything/holdindex/README.md](cli/cli_anything/holdindex/README.md) and [SKILL.md](cli/skills/cli-anything-holdindex/SKILL.md). Built to the [CLI-Anything](https://github.com/HKUDS/CLI-Anything) harness layout.
+
 ## How to cite
 
 Jaideep Rao M. HoldIndex: India's first open-source index that prices every mutual fund investor decision against simply holding. Zenodo; 2026. doi:10.5281/zenodo.24946244
